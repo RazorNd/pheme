@@ -38,6 +38,8 @@ yarn-error.log
 testem.log
 /typings
 __screenshots__/
+.playwright-mcp/
+.playwright-artifacts/
 
 # System files
 .DS_Store

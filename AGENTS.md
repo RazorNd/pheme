@@ -52,3 +52,16 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Design services around a single responsibility
 - Use the `providedIn: 'root'` option for singleton services
 - Use the `inject()` function instead of constructor injection
+
+## Visual Verification
+
+- After UI changes, verify the result visually with Playwright whenever feasible.
+- Save Playwright screenshots, accessibility snapshots, console logs, and related temporary output in `.playwright-artifacts/`.
+- Do not commit files from `.playwright-artifacts/`; the directory is intentionally ignored by Git.
+- Check both desktop and mobile viewport sizes for layout regressions.
+- Review browser console warnings/errors and mention any unresolved visual or runtime issues in the final response.
+
+## Commit Messages
+
+- Use a concise imperative subject line.
+- Add a commit body for non-trivial changes that briefly summarizes the main implementation details and verification performed.

@@ -1,0 +1,19 @@
+<main class="home" aria-labelledby="home-title">
+  <mat-card appearance="filled">
+    <mat-card-header>
+      <mat-card-title id="home-title">Start a conversation</mat-card-title>
+      <mat-card-subtitle>Create a new chat or open an existing one from the sidebar.</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      Existing chats are available in the sidebar.
+    </mat-card-content>
+
+    <mat-card-actions>
+      <button mat-flat-button type="button" (click)="createChat()">
+        <mat-icon>add</mat-icon>
+        New chat
+      </button>
+    </mat-card-actions>
+  </mat-card>
+</main>

@@ -1,0 +1,17 @@
+.home {
+  display: grid;
+  gap: 16px;
+  margin: 0 auto;
+  max-width: 840px;
+  padding: 24px;
+}
+
+mat-card-actions {
+  padding: 16px;
+}
+
+@media (max-width: 720px) {
+  .home {
+    padding-inline: 12px;
+  }
+}

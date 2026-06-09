@@ -1,0 +1,48 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav
+    id="chat-navigation"
+    class="sidebar"
+    [mode]="sidenavMode()"
+    [opened]="sidenavOpened()"
+    [fixedInViewport]="isMobile()"
+    (openedChange)="setSidenavOpened($event)"
+    aria-label="Chat list"
+  >
+
+    <mat-nav-list aria-label="Recent chats">
+      <div mat-subheader>Recent chats</div>
+
+      @for (chat of chats(); track chat.id) {
+        <a
+          mat-list-item
+          lines="1"
+          [routerLink]="['/chats', chat.id]"
+          routerLinkActive="mdc-list-item--activated"
+          (click)="closeMobileSidenav()"
+        >
+          {{ chat.title }}
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="content">
+    <mat-toolbar>
+      <button
+        mat-icon-button
+        type="button"
+        [attr.aria-controls]="'chat-navigation'"
+        [attr.aria-expanded]="sidenavOpened()"
+        [attr.aria-label]="sidenavOpened() ? 'Close chat list' : 'Open chat list'"
+        (click)="toggleSidenav()"
+      >
+        <mat-icon>menu</mat-icon>
+      </button>
+      <span>Simple Chat</span>
+    </mat-toolbar>
+
+    <div class="page">
+      <ng-content />
+    </div>
+  </mat-sidenav-content>
+</mat-sidenav-container>

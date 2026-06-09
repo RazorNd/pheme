@@ -1,0 +1,40 @@
+@use "@angular/material" as mat;
+
+:host {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 auto;
+  max-width: 840px;
+  min-height: 0;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 24px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+mat-card {
+  max-width: 80%;
+}
+
+.user-message {
+  align-self: flex-end;
+}
+
+@media (max-width: 720px) {
+  .messages {
+    padding-inline: 12px;
+  }
+
+  mat-card {
+    max-width: 100%;
+  }
+}

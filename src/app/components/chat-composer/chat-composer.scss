@@ -1,0 +1,17 @@
+.composer {
+  margin: 0 auto;
+  max-width: 840px;
+  padding: 16px 24px 24px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.composer mat-form-field {
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .composer {
+    padding-inline: 12px;
+  }
+}

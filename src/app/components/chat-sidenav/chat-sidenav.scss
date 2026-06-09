@@ -1,0 +1,27 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+}
+
+.shell {
+  height: 100%;
+  overflow: hidden;
+}
+
+.brand {
+  color: inherit;
+  text-decoration: none;
+}
+
+.content {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  overflow: hidden;
+}
+
+.page {
+  min-height: 0;
+  overflow: hidden;
+}
