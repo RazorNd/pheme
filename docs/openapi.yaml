@@ -1,0 +1,323 @@
+openapi: 3.1.0
+info:
+  title: Simple Chat API
+  version: 0.1.0
+  description: API for an LLM chat service.
+servers:
+  - url: http://localhost:8080/api
+    description: Local development server
+tags:
+  - name: Chats
+    description: Chat sessions and messages
+paths:
+  /chats:
+    get:
+      tags: [Chats]
+      operationId: listChats
+      summary: List chats
+      description: Returns chats ordered from newest to oldest.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Chat list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListChatsResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /chats/{chatId}:
+    delete:
+      tags: [Chats]
+      operationId: deleteChat
+      summary: Delete a chat
+      parameters:
+        - $ref: '#/components/parameters/ChatId'
+      responses:
+        '204':
+          description: Chat deleted.
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /chats/{chatId}/messages:
+    get:
+      tags: [Chats]
+      operationId: listChatMessages
+      summary: List chat messages
+      description: Returns all messages in a chat ordered from oldest to newest.
+      parameters:
+        - $ref: '#/components/parameters/ChatId'
+      responses:
+        '200':
+          description: Message list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMessagesResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    post:
+      tags: [Chats]
+      operationId: sendChatMessage
+      summary: Send a message and stream the assistant response
+      description: |
+        Sends a user message to an existing chat and returns the assistant response as newline-delimited JSON.
+        Each response line is a complete JSON object matching one of the stream event schemas.
+      parameters:
+        - $ref: '#/components/parameters/ChatId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '200':
+          description: Stream of response events encoded as NDJSON.
+          content:
+            application/x-ndjson:
+              schema:
+                $ref: '#/components/schemas/ChatStreamEvent'
+              examples:
+                assistantResponse:
+                  summary: Assistant response stream
+                  value: |
+                    {"type":"user.message.saved","messageId":"msg_01J8ZP9Y7KXG7Q3R2N1H6M5C4B"}
+                    {"type":"assistant.message.started","messageId":"msg_01J8ZPA1B2C3D4E5F6G7H8J9K0"}
+                    {"type":"assistant.message.delta","content":"Hi"}
+                    {"type":"assistant.message.delta","content":"!"}
+                    {"type":"assistant.message.completed"}
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  parameters:
+    ChatId:
+      name: chatId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/ChatId'
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of chats to return.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 100
+  responses:
+    BadRequestResponse:
+      description: Invalid request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFoundResponse:
+      description: Resource not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ErrorResponse:
+      description: Error response.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    ChatId:
+      type: string
+      pattern: '^chat_[A-Za-z0-9]+$'
+      examples: [chat_01J8ZP8T2K3M4N5P6Q7R8S9T0V]
+    MessageId:
+      type: string
+      pattern: '^msg_[A-Za-z0-9]+$'
+      examples: [msg_01J8ZP9Y7KXG7Q3R2N1H6M5C4B]
+    Chat:
+      type: object
+      required: [id, title, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/ChatId'
+        title:
+          type: string
+          description: Human-readable title generated from the conversation or set by the user.
+          examples: [Trip planning]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          description: Timestamp of the latest chat activity.
+        lastMessagePreview:
+          type: string
+          description: Short preview of the latest message.
+          examples: [Let's plan a weekend trip.]
+    MessageRole:
+      type: string
+      enum: [user, assistant]
+    Message:
+      type: object
+      required: [id, chatId, role, content, createdAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/MessageId'
+        chatId:
+          $ref: '#/components/schemas/ChatId'
+        role:
+          $ref: '#/components/schemas/MessageRole'
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    ListChatsResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Chat'
+    ListMessagesResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+    SendMessageRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          examples: [Hello]
+    ChatStreamEvent:
+      description: |
+        Event emitted by the message streaming endpoint.
+
+        A successful stream starts with `user.message.saved`, then `assistant.message.started`, then zero or more
+        `assistant.message.delta` events, and ends with `assistant.message.completed`.
+
+        If generation fails after the HTTP response has started, the stream emits `error` and then closes.
+        Request validation and missing chat errors are returned as regular HTTP errors before the stream starts.
+      oneOf:
+        - $ref: '#/components/schemas/UserMessageSavedEvent'
+        - $ref: '#/components/schemas/AssistantMessageStartedEvent'
+        - $ref: '#/components/schemas/AssistantMessageDeltaEvent'
+        - $ref: '#/components/schemas/AssistantMessageCompletedEvent'
+        - $ref: '#/components/schemas/StreamErrorEvent'
+      discriminator:
+        propertyName: type
+        mapping:
+          user.message.saved: '#/components/schemas/UserMessageSavedEvent'
+          assistant.message.started: '#/components/schemas/AssistantMessageStartedEvent'
+          assistant.message.delta: '#/components/schemas/AssistantMessageDeltaEvent'
+          assistant.message.completed: '#/components/schemas/AssistantMessageCompletedEvent'
+          error: '#/components/schemas/StreamErrorEvent'
+    UserMessageSavedEvent:
+      type: object
+      description: |
+        Confirms that the user message from the request has been accepted and persisted by the backend.
+        The frontend should use this event to mark the pending user message as delivered and replace any
+        temporary client-side id with `messageId`.
+
+        This is the first event in a successful stream. It is emitted before assistant generation starts.
+      required: [type, messageId]
+      properties:
+        type:
+          const: user.message.saved
+        messageId:
+          description: Backend-generated id of the saved user message.
+          $ref: '#/components/schemas/MessageId'
+    AssistantMessageStartedEvent:
+      type: object
+      description: |
+        Announces that the backend has created a persisted assistant message for the response being generated.
+        The frontend should create or bind the visible assistant placeholder to `messageId` and append subsequent
+        `assistant.message.delta` content to that assistant message.
+
+        This event is emitted after `user.message.saved` and before the first delta. It is emitted even if the
+        assistant response later fails and the stream ends with `error`.
+      required: [type, messageId]
+      properties:
+        type:
+          const: assistant.message.started
+        messageId:
+          description: Backend-generated id of the assistant message being streamed.
+          $ref: '#/components/schemas/MessageId'
+    AssistantMessageDeltaEvent:
+      type: object
+      description: |
+        Carries the next text chunk of the assistant response.
+        The frontend should append `content` to the assistant message identified by the latest
+        `assistant.message.started` event in the same stream.
+
+        The backend may emit zero, one, or many delta events. Delta boundaries are transport chunks and do not
+        imply word, sentence, markdown, or token boundaries.
+      required: [type, content]
+      properties:
+        type:
+          const: assistant.message.delta
+        content:
+          type: string
+          description: Next assistant response text chunk to append as-is.
+    AssistantMessageCompletedEvent:
+      type: object
+      description: |
+        Signals that assistant generation finished successfully and the assistant message has been finalized by
+        the backend.
+
+        This is the last event in a successful stream. After this event the backend closes the response body.
+        The frontend should stop showing the assistant message as streaming. If the frontend needs canonical
+        persisted message data, it should refresh messages with `GET /chats/{chatId}/messages`.
+      required: [type]
+      properties:
+        type:
+          const: assistant.message.completed
+    StreamErrorEvent:
+      type: object
+      description: |
+        Reports a failure that happened after the HTTP streaming response had already started.
+        The frontend should stop the streaming state and show the error for the current assistant response.
+
+        This event is terminal: after emitting it, the backend closes the response body and must not emit
+        `assistant.message.completed`. Errors detected before streaming starts should be returned as regular
+        HTTP error responses instead of this event.
+      required: [type, code, message]
+      properties:
+        type:
+          const: error
+        code:
+          type: string
+          description: Stable machine-readable error code.
+          examples: [llm_generation_failed]
+        message:
+          type: string
+          description: Human-readable error message suitable for logs or a generic UI error state.
+          examples: [Failed to generate assistant response.]
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          examples: [not_found]
+        message:
+          type: string
+          examples: [Chat not found.]
