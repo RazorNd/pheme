@@ -3,10 +3,7 @@ export interface Message {
   text: string;
 }
 
-export interface Chat {
-  id: number;
+export interface ChatSummary {
+  id: string;
   title: string;
-  messages: Message[];
 }
-
-export type ChatSummary = Omit<Chat, 'messages'>;

@@ -27,6 +27,40 @@ paths:
                 $ref: '#/components/schemas/ListChatsResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
+    post:
+      tags: [Chats]
+      operationId: createChat
+      summary: Create a chat and stream the assistant response
+      description: |
+        Creates a new chat from the first user message and returns the chat creation and assistant response events
+        as newline-delimited JSON. Each response line is a complete JSON object matching one of the stream event schemas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '200':
+          description: Stream of response events encoded as NDJSON.
+          content:
+            application/x-ndjson:
+              schema:
+                $ref: '#/components/schemas/CreateChatStreamEvent'
+              examples:
+                createdChatAssistantResponse:
+                  summary: Created chat and assistant response stream
+                  value: |
+                    {"type":"chat.created","chatId":"chat_01J8ZP8T2K3M4N5P6Q7R8S9T0V","title":"Trip planning"}
+                    {"type":"user.message.saved","messageId":"msg_01J8ZP9Y7KXG7Q3R2N1H6M5C4B"}
+                    {"type":"assistant.message.started","messageId":"msg_01J8ZPA1B2C3D4E5F6G7H8J9K0"}
+                    {"type":"assistant.message.delta","content":"Hi"}
+                    {"type":"assistant.message.delta","content":"!"}
+                    {"type":"assistant.message.completed"}
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /chats/{chatId}:
     delete:
       tags: [Chats]
@@ -230,6 +264,44 @@ components:
           assistant.message.delta: '#/components/schemas/AssistantMessageDeltaEvent'
           assistant.message.completed: '#/components/schemas/AssistantMessageCompletedEvent'
           error: '#/components/schemas/StreamErrorEvent'
+    CreateChatStreamEvent:
+      description: |
+        Event emitted by the chat creation streaming endpoint.
+
+        A successful stream starts with `chat.created`, then `user.message.saved`, then `assistant.message.started`,
+        then zero or more `assistant.message.delta` events, and ends with `assistant.message.completed`.
+      oneOf:
+        - $ref: '#/components/schemas/ChatCreatedEvent'
+        - $ref: '#/components/schemas/UserMessageSavedEvent'
+        - $ref: '#/components/schemas/AssistantMessageStartedEvent'
+        - $ref: '#/components/schemas/AssistantMessageDeltaEvent'
+        - $ref: '#/components/schemas/AssistantMessageCompletedEvent'
+        - $ref: '#/components/schemas/StreamErrorEvent'
+      discriminator:
+        propertyName: type
+        mapping:
+          chat.created: '#/components/schemas/ChatCreatedEvent'
+          user.message.saved: '#/components/schemas/UserMessageSavedEvent'
+          assistant.message.started: '#/components/schemas/AssistantMessageStartedEvent'
+          assistant.message.delta: '#/components/schemas/AssistantMessageDeltaEvent'
+          assistant.message.completed: '#/components/schemas/AssistantMessageCompletedEvent'
+          error: '#/components/schemas/StreamErrorEvent'
+    ChatCreatedEvent:
+      type: object
+      description: |
+        Announces that the backend has created a new persisted chat for the submitted first message.
+        The frontend should add the chat to the visible chat list and navigate to it.
+      required: [type, chatId, title]
+      properties:
+        type:
+          const: chat.created
+        chatId:
+          description: Backend-generated id of the created chat.
+          $ref: '#/components/schemas/ChatId'
+        title:
+          type: string
+          description: Human-readable title generated for the new chat.
+          examples: [Trip planning]
     UserMessageSavedEvent:
       type: object
       description: |

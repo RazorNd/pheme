@@ -10,6 +10,10 @@ mat-card-actions {
   padding: 16px;
 }
 
+app-chat-composer {
+  width: 100%;
+}
+
 @media (max-width: 720px) {
   .home {
     padding-inline: 12px;

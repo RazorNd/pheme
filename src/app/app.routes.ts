@@ -11,10 +11,12 @@ export const routes: Routes = [
   },
   {
     path: '404',
-    loadComponent: () => import('./pages/not-found-page/not-found-page').then((m) => m.NotFoundPage),
+    loadComponent: () =>
+      import('./pages/not-found-page/not-found-page').then((m) => m.NotFoundPage),
   },
   {
     path: '**',
-    loadComponent: () => import('./pages/not-found-page/not-found-page').then((m) => m.NotFoundPage),
+    loadComponent: () =>
+      import('./pages/not-found-page/not-found-page').then((m) => m.NotFoundPage),
   },
 ];
