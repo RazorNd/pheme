@@ -3,8 +3,8 @@
 ## Chat Experience
 
 - [x] Add a clear toolbar action for starting a new chat from anywhere in the app.
-- [ ] Make the chat composer faster to use, including sending messages with `Enter`.
-- [ ] Preserve multiline message input with an intuitive shortcut such as `Shift+Enter`.
+- [x] Make the chat composer faster to use, including sending messages with `Enter`.
+- [x] Preserve multiline message input with an intuitive shortcut such as `Shift+Enter`.
 - [ ] Keep the message list anchored to the latest message when new messages arrive.
 
 ## Message State And Rendering
