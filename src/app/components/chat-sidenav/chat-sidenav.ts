@@ -29,20 +29,22 @@ export class ChatSidenav {
 
   readonly chats = input.required<ChatSummary[]>();
 
-  protected readonly isMobile = toSignal(
-    this.breakpointObserver.observe(Breakpoints.HandsetPortrait).pipe(map((state) => state.matches)),
+  protected readonly isCompactLayout = toSignal(
+    this.breakpointObserver
+      .observe([Breakpoints.Handset, Breakpoints.TabletPortrait])
+      .pipe(map((state) => state.matches)),
     { initialValue: false },
   );
   protected readonly desktopSidenavOpened = signal(true);
-  protected readonly mobileSidenavOpened = signal(false);
-  protected readonly sidenavMode = computed<MatDrawerMode>(() => (this.isMobile() ? 'over' : 'side'));
+  protected readonly compactSidenavOpened = signal(false);
+  protected readonly sidenavMode = computed<MatDrawerMode>(() => (this.isCompactLayout() ? 'over' : 'side'));
   protected readonly sidenavOpened = computed(() =>
-    this.isMobile() ? this.mobileSidenavOpened() : this.desktopSidenavOpened(),
+    this.isCompactLayout() ? this.compactSidenavOpened() : this.desktopSidenavOpened(),
   );
 
   protected toggleSidenav(): void {
-    if (this.isMobile()) {
-      this.mobileSidenavOpened.update((opened) => !opened);
+    if (this.isCompactLayout()) {
+      this.compactSidenavOpened.update((opened) => !opened);
       return;
     }
 
@@ -50,17 +52,17 @@ export class ChatSidenav {
   }
 
   protected setSidenavOpened(opened: boolean): void {
-    if (this.isMobile()) {
-      this.mobileSidenavOpened.set(opened);
+    if (this.isCompactLayout()) {
+      this.compactSidenavOpened.set(opened);
       return;
     }
 
     this.desktopSidenavOpened.set(opened);
   }
 
-  protected closeMobileSidenav(): void {
-    if (this.isMobile()) {
-      this.mobileSidenavOpened.set(false);
+  protected closeCompactSidenav(): void {
+    if (this.isCompactLayout()) {
+      this.compactSidenavOpened.set(false);
     }
   }
 }

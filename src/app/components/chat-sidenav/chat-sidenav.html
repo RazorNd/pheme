@@ -4,13 +4,12 @@
     class="sidebar"
     [mode]="sidenavMode()"
     [opened]="sidenavOpened()"
-    [fixedInViewport]="isMobile()"
+    [fixedInViewport]="isCompactLayout()"
     (openedChange)="setSidenavOpened($event)"
-    aria-label="Chat list"
+    aria-label="Chat navigation"
   >
-
-    <mat-nav-list aria-label="Recent chats">
-      <div mat-subheader>Recent chats</div>
+    <mat-nav-list class="chat-list" aria-labelledby="recent-chats-heading">
+      <h2 id="recent-chats-heading" mat-subheader>Recent chats</h2>
 
       @for (chat of chats(); track chat.id) {
         <a
@@ -18,7 +17,7 @@
           lines="1"
           [routerLink]="['/chats', chat.id]"
           routerLinkActive="mdc-list-item--activated"
-          (click)="closeMobileSidenav()"
+          (click)="closeCompactSidenav()"
         >
           {{ chat.title }}
         </a>
