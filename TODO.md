@@ -7,6 +7,12 @@
 - [ ] Preserve multiline message input with an intuitive shortcut such as `Shift+Enter`.
 - [ ] Keep the message list anchored to the latest message when new messages arrive.
 
+## Message State And Rendering
+
+- [ ] Extend the message model so the UI can show whether a user message has been saved on the backend.
+- [ ] Show a clear loading state while an assistant message is being generated.
+- [ ] Render Markdown content in assistant messages.
+
 ## Navigation And Layout
 
 - [ ] Improve sidebar spacing so chat navigation feels less cramped.
