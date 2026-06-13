@@ -27,6 +27,7 @@ mat-card {
 
 .user-message {
   align-self: flex-end;
+  white-space: pre-wrap;
 }
 
 @media (max-width: 720px) {
