@@ -57,7 +57,7 @@ export class ChatClient {
       .request('POST', '/api/chats', {
         body: { content: text },
         observe: 'events',
-        reportDownloadProgress: true,
+        reportProgress: true,
         responseType: 'text',
       })
       .pipe(parseJsonLines<CreateChatStreamEvent>());
@@ -68,7 +68,7 @@ export class ChatClient {
       .request('POST', `/api/chats/${chatId}/messages`, {
         body: { content: text },
         observe: 'events',
-        reportDownloadProgress: true,
+        reportProgress: true,
         responseType: 'text',
       })
       .pipe(parseJsonLines<ChatStreamEvent>());
