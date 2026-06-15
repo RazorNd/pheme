@@ -2,12 +2,13 @@ import { inject, Injectable } from '@angular/core';
 import {
   catchError,
   combineLatest,
-  EMPTY,
+  defer,
   filter,
   map,
   merge,
   Observable,
   of,
+  OperatorFunction,
   ReplaySubject,
   scan,
   shareReplay,
@@ -93,16 +94,17 @@ export class ChatStore {
 
     const messages$ = this.createMessagesStream(chatId);
 
-    this.messagesByChat.set(chatId, messages$);
+    this.fetchMessages(chatId).subscribe((action) =>
+      this.dispatchMessageAction({ chatId, action }),
+    );
 
     return messages$;
   }
 
   createChat(text: string): Observable<string> {
-    const events$ = this.http.createChat(text).pipe(
-      catchError(() => EMPTY),
-      shareReplay({ bufferSize: 1, refCount: false }),
-    );
+    const events$ = this.http
+      .createChat(text)
+      .pipe(shareReplay({ bufferSize: 1, refCount: false }));
     const created$ = events$.pipe(
       filter(isChatCreatedEvent),
       take(1),
@@ -110,67 +112,69 @@ export class ChatStore {
     );
 
     created$.subscribe((event) => {
-      this.messagesByChat.set(event.chatId, this.createMessagesStream(event.chatId, false));
       this.createdChats$.next({ id: event.chatId, title: event.title });
     });
 
-    const messageActions$ = this.messageActionsFromStream(
-      events$.pipe(filter(isChatMessageStreamEvent)),
-      text,
-    ).pipe(shareReplay({ bufferSize: 1, refCount: false }));
+    const messageActions$ = events$.pipe(
+      filter(isChatMessageStreamEvent),
+      this.transformMessageAction(text),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
 
-    combineLatest([messageActions$, created$]).subscribe(([action, { chatId }]) => {
-      this.dispatchMessageAction(chatId, action);
-    });
+    combineLatest([messageActions$, created$])
+      .pipe(map(([action, { chatId }]) => ({ action, chatId }) as ChatMessageAction))
+      .subscribe((action) => this.dispatchMessageAction(action));
 
-    return created$.pipe(map((event) => event.chatId));
+    return created$.pipe(map(({ chatId }) => chatId));
   }
 
   sendMessage(chatId: string, text: string): void {
-    this.messageActionsFromStream(
-      this.http.sentMessage(chatId, text),
-      text,
-    ).subscribe((action) => {
-      this.dispatchMessageAction(chatId, action);
-    });
+    this.http
+      .sentMessage(chatId, text)
+      .pipe(
+        this.transformMessageAction(text),
+        map((action) => ({ action, chatId }) as ChatMessageAction),
+      )
+      .subscribe((action) => this.dispatchMessageAction(action));
   }
 
-  private messageActionsFromStream(
-    events$: Observable<ChatStreamEvent>,
-    text: string,
-  ): Observable<MessageAction> {
+  private transformMessageAction(
+    userMessageText: string,
+  ): OperatorFunction<ChatStreamEvent, MessageAction> {
     const pendingUserMessageId = this.createPendingMessageId();
-
-    return events$.pipe(
-      scan((result, event) => this.reduceStreamEvent(result, event), {
-        pendingUserMessageId,
-        action: null,
-      } as StreamEventScanResult),
-      map(({ action }) => action),
-      filter(isMessageAction),
-      startWith<MessageAction>({
-        type: 'userMessagePending',
-        pendingMessageId: pendingUserMessageId,
-        text,
-      }),
-      catchError(() =>
-        of<MessageAction>({ type: 'userMessageFailed', pendingMessageId: pendingUserMessageId }),
-      ),
-    );
+    return (source) =>
+      source.pipe(
+        catchError(() =>
+          of<ChatStreamEvent>({
+            type: 'error',
+            code: 'request_failed',
+            message: 'Request failed',
+          }),
+        ),
+        scan((result, event) => this.reduceStreamEvent(result, event), {
+          pendingUserMessageId,
+          action: null,
+        } as StreamEventScanResult),
+        map(({ action }) => action),
+        filter(isMessageAction),
+        startWith<MessageAction>({
+          type: 'userMessagePending',
+          pendingMessageId: pendingUserMessageId,
+          text: userMessageText,
+        }),
+      );
   }
 
-  private createMessagesStream(
-    chatId: string,
-    fetchInitialMessages = true,
-  ): Observable<Message[]> {
-    const actions$ = this.messageActionsForChat(chatId);
-    const source$ = fetchInitialMessages ? merge(this.fetchMessages(chatId), actions$) : actions$;
-
-    return source$.pipe(
+  private createMessagesStream(chatId: string): Observable<Message[]> {
+    const messages$ = this.messageActionsForChat(chatId).pipe(
       scan(this.reduceMessageActions, []),
       startWith([]),
       shareReplay(1),
     );
+
+    this.messagesByChat.set(chatId, messages$);
+
+    return messages$;
   }
 
   private messageActionsForChat(chatId: string): Observable<MessageAction> {
@@ -180,8 +184,8 @@ export class ChatStore {
     );
   }
 
-  private dispatchMessageAction(chatId: string, action: MessageAction): void {
-    this.messageActions$.next({ chatId, action });
+  private dispatchMessageAction(action: ChatMessageAction): void {
+    this.messageActions$.next(action);
   }
 
   private readonly reduceMessageActions = (
@@ -324,7 +328,7 @@ export class ChatStore {
   }
 
   private fetchChats() {
-    return this.http.loadChats().pipe(
+    return defer(() => this.http.loadChats()).pipe(
       map(
         (response): ChatListAction => ({
           type: 'loaded',
