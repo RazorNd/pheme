@@ -1,26 +1,32 @@
 import { inject, Injectable } from '@angular/core';
 import {
   catchError,
+  combineLatest,
   EMPTY,
   filter,
   map,
   merge,
   Observable,
+  of,
   ReplaySubject,
   scan,
   shareReplay,
   startWith,
   Subject,
   take,
-  withLatestFrom,
 } from 'rxjs';
 import type { ChatSummary, Message } from '../models/chat';
 import { ChatClient, type ChatStreamEvent, type CreateChatStreamEvent } from './chat-client';
 
 type MessageAction =
   | { type: 'loaded'; messages: Message[] }
-  | { type: 'userMessage'; text: string }
-  | { type: 'streamEvent'; event: ChatStreamEvent };
+  | { type: 'userMessagePending'; pendingMessageId: string; text: string }
+  | { type: 'userMessageFailed'; pendingMessageId: string }
+  | { type: 'userMessageSaved'; pendingMessageId: string; messageId: string }
+  | { type: 'assistantMessageFailed'; messageId: string }
+  | { type: 'assistantMessageStarted'; messageId: string }
+  | { type: 'assistantMessageDelta'; messageId: string; content: string }
+  | { type: 'assistantMessageCompleted'; messageId: string };
 
 type ChatListAction =
   | { type: 'loaded'; chats: ChatSummary[] }
@@ -29,6 +35,12 @@ type ChatListAction =
 interface ChatMessageAction {
   chatId: string;
   action: MessageAction;
+}
+
+interface StreamEventScanResult {
+  pendingUserMessageId: string;
+  assistantMessageId?: string;
+  action: MessageAction | null;
 }
 
 function isChatCreatedEvent(
@@ -41,6 +53,10 @@ function isChatMessageStreamEvent(event: CreateChatStreamEvent): event is ChatSt
   return event.type !== 'chat.created';
 }
 
+function isMessageAction(action: MessageAction | null): action is MessageAction {
+  return action !== null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ChatStore {
   private readonly http = inject(ChatClient);
@@ -51,19 +67,7 @@ export class ChatStore {
   private readonly createdChats$ = new Subject<ChatSummary>();
 
   private readonly chats$ = merge(
-    this.http.loadChats().pipe(
-      map(
-        (response): ChatListAction => ({
-          type: 'loaded',
-          chats: response.map(
-            ({ id, title }): ChatSummary => ({
-              id,
-              title,
-            }),
-          ),
-        }),
-      ),
-    ),
+    this.fetchChats(),
     this.createdChats$.pipe(map((chat): ChatListAction => ({ type: 'created', chat }))),
   ).pipe(
     scan((chats, action): ChatSummary[] => {
@@ -106,41 +110,65 @@ export class ChatStore {
     );
 
     created$.subscribe((event) => {
-      this.messagesByChat.set(
-        event.chatId,
-        this.createMessagesStream(event.chatId, [{ text, author: 'user' }], false),
-      );
+      this.messagesByChat.set(event.chatId, this.createMessagesStream(event.chatId, false));
       this.createdChats$.next({ id: event.chatId, title: event.title });
     });
 
-    events$
-      .pipe(filter(isChatMessageStreamEvent), withLatestFrom(created$))
-      .subscribe(([event, { chatId }]) => {
-        this.dispatchMessageAction(chatId, { type: 'streamEvent', event });
-      });
+    const messageActions$ = this.messageActionsFromStream(
+      events$.pipe(filter(isChatMessageStreamEvent)),
+      text,
+    ).pipe(shareReplay({ bufferSize: 1, refCount: false }));
+
+    combineLatest([messageActions$, created$]).subscribe(([action, { chatId }]) => {
+      this.dispatchMessageAction(chatId, action);
+    });
 
     return created$.pipe(map((event) => event.chatId));
   }
 
   sendMessage(chatId: string, text: string): void {
-    this.dispatchMessageAction(chatId, { type: 'userMessage', text });
-
-    this.http.sentMessage(chatId, text).subscribe((event) => {
-      this.dispatchMessageAction(chatId, { type: 'streamEvent', event });
+    this.messageActionsFromStream(
+      this.http.sentMessage(chatId, text),
+      text,
+    ).subscribe((action) => {
+      this.dispatchMessageAction(chatId, action);
     });
+  }
+
+  private messageActionsFromStream(
+    events$: Observable<ChatStreamEvent>,
+    text: string,
+  ): Observable<MessageAction> {
+    const pendingUserMessageId = this.createPendingMessageId();
+
+    return events$.pipe(
+      scan((result, event) => this.reduceStreamEvent(result, event), {
+        pendingUserMessageId,
+        action: null,
+      } as StreamEventScanResult),
+      map(({ action }) => action),
+      filter(isMessageAction),
+      startWith<MessageAction>({
+        type: 'userMessagePending',
+        pendingMessageId: pendingUserMessageId,
+        text,
+      }),
+      catchError(() =>
+        of<MessageAction>({ type: 'userMessageFailed', pendingMessageId: pendingUserMessageId }),
+      ),
+    );
   }
 
   private createMessagesStream(
     chatId: string,
-    initialMessages: Message[] = [],
     fetchInitialMessages = true,
   ): Observable<Message[]> {
     const actions$ = this.messageActionsForChat(chatId);
     const source$ = fetchInitialMessages ? merge(this.fetchMessages(chatId), actions$) : actions$;
 
     return source$.pipe(
-      scan(this.reduceMessageActions, initialMessages),
-      startWith(initialMessages),
+      scan(this.reduceMessageActions, []),
+      startWith([]),
       shareReplay(1),
     );
   }
@@ -164,29 +192,152 @@ export class ChatStore {
       return action.messages;
     }
 
-    if (action.type === 'userMessage') {
-      return [...messages, { text: action.text, author: 'user' }];
-    }
-
-    switch (action.event.type) {
-      case 'assistant.message.started':
-        return [...messages, { text: '', author: 'assistant' }];
-      case 'assistant.message.delta': {
-        const lastMessage = messages.at(-1);
-
-        if (!lastMessage || lastMessage.author !== 'assistant') {
-          return [...messages, { text: action.event.content, author: 'assistant' }];
-        }
-
+    switch (action.type) {
+      case 'userMessagePending':
         return [
-          ...messages.slice(0, -1),
-          { ...lastMessage, text: `${lastMessage.text}${action.event.content}` },
+          ...messages,
+          {
+            id: action.pendingMessageId,
+            text: action.text,
+            author: 'user',
+            status: 'pending',
+          },
         ];
-      }
-      default:
-        return messages;
+      case 'userMessageSaved':
+        return this.updateMessageById(messages, action.pendingMessageId, (message) => {
+          if (message.author !== 'user') {
+            return message;
+          }
+
+          return { ...message, id: action.messageId, status: 'saved' };
+        });
+      case 'userMessageFailed':
+        return this.updateMessageById(messages, action.pendingMessageId, (message) => {
+          if (message.author !== 'user') {
+            return message;
+          }
+
+          return { ...message, status: 'failed' };
+        });
+      case 'assistantMessageStarted':
+        return [
+          ...messages,
+          {
+            id: action.messageId,
+            text: '',
+            author: 'assistant',
+            status: 'generating',
+          },
+        ];
+      case 'assistantMessageDelta':
+        return this.updateMessageById(messages, action.messageId, (message) => {
+          if (message.author !== 'assistant') {
+            return message;
+          }
+
+          return { ...message, text: `${message.text}${action.content}` };
+        });
+      case 'assistantMessageCompleted':
+        return this.updateMessageById(messages, action.messageId, (message) => {
+          if (message.author !== 'assistant') {
+            return message;
+          }
+
+          return { ...message, status: 'complete' };
+        });
+      case 'assistantMessageFailed':
+        return this.updateMessageById(messages, action.messageId, (message) => {
+          if (message.author !== 'assistant') {
+            return message;
+          }
+
+          return { ...message, status: 'failed' };
+        });
     }
   };
+
+  private reduceStreamEvent(
+    result: StreamEventScanResult,
+    event: ChatStreamEvent,
+  ): StreamEventScanResult {
+    switch (event.type) {
+      case 'user.message.saved':
+        return {
+          ...result,
+          action: {
+            type: 'userMessageSaved',
+            pendingMessageId: result.pendingUserMessageId,
+            messageId: event.messageId,
+          },
+        };
+      case 'assistant.message.started':
+        return {
+          ...result,
+          assistantMessageId: event.messageId,
+          action: { type: 'assistantMessageStarted', messageId: event.messageId },
+        };
+      case 'assistant.message.delta':
+        return {
+          ...result,
+          action: {
+            type: 'assistantMessageDelta',
+            messageId: this.requireAssistantMessageId(result),
+            content: event.content,
+          },
+        };
+      case 'assistant.message.completed':
+        return {
+          ...result,
+          action: {
+            type: 'assistantMessageCompleted',
+            messageId: this.requireAssistantMessageId(result),
+          },
+        };
+      case 'error':
+        return {
+          ...result,
+          action: result.assistantMessageId
+            ? { type: 'assistantMessageFailed', messageId: result.assistantMessageId }
+            : { type: 'userMessageFailed', pendingMessageId: result.pendingUserMessageId },
+        };
+    }
+  }
+
+  private requireAssistantMessageId(result: StreamEventScanResult): string {
+    if (!result.assistantMessageId) {
+      throw new Error('Received assistant stream event before assistant.message.started.');
+    }
+
+    return result.assistantMessageId;
+  }
+
+  private updateMessageById(
+    messages: Message[],
+    messageId: string,
+    update: (message: Message) => Message,
+  ): Message[] {
+    return messages.map((message) => (message.id === messageId ? update(message) : message));
+  }
+
+  private createPendingMessageId(): string {
+    return `pending-${crypto.randomUUID()}`;
+  }
+
+  private fetchChats() {
+    return this.http.loadChats().pipe(
+      map(
+        (response): ChatListAction => ({
+          type: 'loaded',
+          chats: response.map(
+            ({ id, title }): ChatSummary => ({
+              id,
+              title,
+            }),
+          ),
+        }),
+      ),
+    );
+  }
 
   private fetchMessages(chatId: string) {
     return this.http.loadMessages(chatId).pipe(
@@ -194,10 +345,10 @@ export class ChatStore {
         (messages): MessageAction => ({
           type: 'loaded',
           messages: messages.map(
-            ({ content, role }): Message => ({
-              author: role,
-              text: content,
-            }),
+            ({ content, id, role }): Message =>
+              role === 'user'
+                ? { id, author: role, status: 'saved', text: content }
+                : { id, author: role, status: 'complete', text: content },
           ),
         }),
       ),
