@@ -6,10 +6,82 @@ info:
 servers:
   - url: http://localhost:8080/api
     description: Local development server
+security:
+  - sessionCookie: []
 tags:
+  - name: Auth
+    description: Session authentication and XSRF token handling
   - name: Chats
     description: Chat sessions and messages
 paths:
+  /csrf:
+    get:
+      tags: [Auth]
+      operationId: getCsrfToken
+      summary: Get XSRF token
+      description: |
+        Issues or refreshes the `XSRF-TOKEN` cookie. Send the cookie value back in the `X-XSRF-TOKEN` header
+        for state-changing requests.
+      security: []
+      responses:
+        '200':
+          description: XSRF cookie was set.
+          headers:
+            Set-Cookie:
+              description: XSRF-TOKEN cookie.
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Log in with username and password
+      description: Authenticates with form login and creates a session cookie on success.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated.
+          headers:
+            Set-Cookie:
+              description: Session cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedEmptyResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenEmptyResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Log out current session
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '204':
+          description: Logged out.
+        '401':
+          $ref: '#/components/responses/UnauthorizedEmptyResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenEmptyResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /chats:
     get:
       tags: [Chats]
@@ -34,6 +106,8 @@ paths:
       description: |
         Creates a new chat from the first user message and returns the chat creation and assistant response events
         as newline-delimited JSON. Each response line is a complete JSON object matching one of the stream event schemas.
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
       requestBody:
         required: true
         content:
@@ -51,9 +125,9 @@ paths:
                 createdChatAssistantResponse:
                   summary: Created chat and assistant response stream
                   value: |
-                    {"type":"chat.created","chatId":"chat_01J8ZP8T2K3M4N5P6Q7R8S9T0V","title":"Trip planning"}
-                    {"type":"user.message.saved","messageId":"msg_01J8ZP9Y7KXG7Q3R2N1H6M5C4B"}
-                    {"type":"assistant.message.started","messageId":"msg_01J8ZPA1B2C3D4E5F6G7H8J9K0"}
+                    {"type":"chat.created","chatId":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning"}
+                    {"type":"user.message.saved","messageId":"msg_00000000-0000-0000-0000-000000000002"}
+                    {"type":"assistant.message.started","messageId":"msg_00000000-0000-0000-0000-000000000003"}
                     {"type":"assistant.message.delta","content":"Hi"}
                     {"type":"assistant.message.delta","content":"!"}
                     {"type":"assistant.message.completed"}
@@ -68,6 +142,7 @@ paths:
       summary: Delete a chat
       parameters:
         - $ref: '#/components/parameters/ChatId'
+        - $ref: '#/components/parameters/XsrfToken'
       responses:
         '204':
           description: Chat deleted.
@@ -103,6 +178,7 @@ paths:
         Each response line is a complete JSON object matching one of the stream event schemas.
       parameters:
         - $ref: '#/components/parameters/ChatId'
+        - $ref: '#/components/parameters/XsrfToken'
       requestBody:
         required: true
         content:
@@ -120,8 +196,8 @@ paths:
                 assistantResponse:
                   summary: Assistant response stream
                   value: |
-                    {"type":"user.message.saved","messageId":"msg_01J8ZP9Y7KXG7Q3R2N1H6M5C4B"}
-                    {"type":"assistant.message.started","messageId":"msg_01J8ZPA1B2C3D4E5F6G7H8J9K0"}
+                    {"type":"user.message.saved","messageId":"msg_00000000-0000-0000-0000-000000000002"}
+                    {"type":"assistant.message.started","messageId":"msg_00000000-0000-0000-0000-000000000003"}
                     {"type":"assistant.message.delta","content":"Hi"}
                     {"type":"assistant.message.delta","content":"!"}
                     {"type":"assistant.message.completed"}
@@ -132,6 +208,11 @@ paths:
         default:
           $ref: '#/components/responses/ErrorResponse'
 components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: SESSION
   parameters:
     ChatId:
       name: chatId
@@ -149,6 +230,13 @@ components:
         minimum: 1
         maximum: 100
         default: 100
+    XsrfToken:
+      name: X-XSRF-TOKEN
+      in: header
+      required: true
+      description: Value from the `XSRF-TOKEN` cookie issued by `GET /csrf`.
+      schema:
+        type: string
   responses:
     BadRequestResponse:
       description: Invalid request.
@@ -162,6 +250,10 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    UnauthorizedEmptyResponse:
+      description: Authentication required or bad credentials.
+    ForbiddenEmptyResponse:
+      description: Access denied or invalid XSRF token.
     ErrorResponse:
       description: Error response.
       content:
@@ -169,14 +261,33 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+    StatusResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          examples: [authenticated]
+        message:
+          type: string
+          examples: [Authenticated.]
     ChatId:
       type: string
-      pattern: '^chat_[A-Za-z0-9]+$'
-      examples: [chat_01J8ZP8T2K3M4N5P6Q7R8S9T0V]
+      pattern: '^chat_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+      examples: [chat_00000000-0000-0000-0000-000000000001]
     MessageId:
       type: string
-      pattern: '^msg_[A-Za-z0-9]+$'
-      examples: [msg_01J8ZP9Y7KXG7Q3R2N1H6M5C4B]
+      pattern: '^msg_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+      examples: [msg_00000000-0000-0000-0000-000000000002]
     Chat:
       type: object
       required: [id, title, createdAt, updatedAt]

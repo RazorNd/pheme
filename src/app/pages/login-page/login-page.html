@@ -1,0 +1,42 @@
+<main class="login-page" aria-labelledby="login-title">
+  <mat-card appearance="outlined" class="login-card">
+    <mat-card-header>
+      <mat-card-title id="login-title">Sign in</mat-card-title>
+      <mat-card-subtitle>Sign in to open your chats.</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form class="login-form" [formGroup]="form" (ngSubmit)="submit()">
+        <mat-form-field appearance="outline">
+          <mat-label>Username</mat-label>
+          <input matInput formControlName="username" autocomplete="username" required />
+          @if (form.controls.username.hasError('required') && form.controls.username.touched) {
+            <mat-error>Enter your username</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Password</mat-label>
+          <input
+            matInput
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            required
+          />
+          @if (form.controls.password.hasError('required') && form.controls.password.touched) {
+            <mat-error>Enter your password</mat-error>
+          }
+        </mat-form-field>
+
+        @if (errorMessage()) {
+          <p class="login-error" role="alert">{{ errorMessage() }}</p>
+        }
+
+        <button mat-flat-button type="submit" [disabled]="form.invalid || isSubmitting()">
+          {{ isSubmitting() ? 'Signing in...' : 'Sign in' }}
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</main>

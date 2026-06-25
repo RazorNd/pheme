@@ -1,0 +1,41 @@
+.login-page {
+  align-items: center;
+  background:
+    radial-gradient(circle at top left, rgba(103, 80, 164, 0.18), transparent 32rem),
+    var(--mat-sys-surface);
+  display: grid;
+  min-height: 100dvh;
+  padding: 24px;
+}
+
+.login-card {
+  justify-self: center;
+  max-width: 420px;
+  width: 100%;
+}
+
+.login-form {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+}
+
+.login-error {
+  color: var(--mat-sys-error);
+  margin: 0;
+}
+
+button {
+  justify-self: start;
+}
+
+@media (max-width: 520px) {
+  .login-page {
+    align-items: start;
+    padding: 16px;
+  }
+
+  button {
+    width: 100%;
+  }
+}
