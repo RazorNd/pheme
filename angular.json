@@ -29,9 +29,7 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.scss"
-            ]
+            "styles": ["src/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -74,6 +72,58 @@
         },
         "test": {
           "builder": "@angular/build:unit-test"
+        }
+      }
+    },
+    "@pheme/chat": {
+      "projectType": "library",
+      "root": "projects/pheme/chat",
+      "sourceRoot": "projects/pheme/chat/src",
+      "prefix": "ph",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/pheme/chat/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/pheme/chat/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/pheme/chat/tsconfig.spec.json"
+          }
+        }
+      }
+    },
+    "@pheme/auth": {
+      "projectType": "library",
+      "root": "projects/pheme/auth",
+      "sourceRoot": "projects/pheme/auth/src",
+      "prefix": "ph",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/pheme/auth/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/pheme/auth/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/pheme/auth/tsconfig.spec.json"
+          }
         }
       }
     }

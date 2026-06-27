@@ -3,6 +3,11 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
+    "paths": {
+      "@pheme/auth": ["./projects/pheme/auth/src/public-api.ts"],
+      "@pheme/chat": ["./projects/pheme/chat/src/public-api.ts"],
+      "@pheme/chat/pages": ["./projects/pheme/chat/src/pages-api.ts"]
+    },
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
@@ -26,6 +31,18 @@
     },
     {
       "path": "./tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/pheme/chat/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/pheme/chat/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/pheme/auth/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/pheme/auth/tsconfig.spec.json"
     }
   ]
 }

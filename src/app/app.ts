@@ -1,19 +1,18 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ChatSidenav } from './components/chat-sidenav/chat-sidenav';
-import { ChatStore } from './services/chat-store';
+import { ChatSidenav, ChatStore } from '@pheme/chat';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
-import { AuthService } from './services/auth-service';
+import { SessionAuthService } from '@pheme/auth';
 
 @Component({
   selector: 'app-root',
   imports: [ChatSidenav, RouterOutlet],
   template: `
     @if (authService.isAuthenticated()) {
-      <app-chat-sidenav [chats]="chats.value()">
+      <ph-chat-sidenav [chats]="chats.value()">
         <router-outlet />
-      </app-chat-sidenav>
+      </ph-chat-sidenav>
     } @else {
       <router-outlet />
     }
@@ -26,7 +25,7 @@ import { AuthService } from './services/auth-service';
   `,
 })
 export class App {
-  protected readonly authService = inject(AuthService);
+  protected readonly authService = inject(SessionAuthService);
   private readonly chatStore = inject(ChatStore);
 
   protected readonly chats = rxResource({

@@ -1,0 +1,16 @@
+<main class="home" aria-labelledby="home-title">
+  <mat-card appearance="filled">
+    <mat-card-header>
+      <mat-card-title id="home-title">Start a conversation</mat-card-title>
+      <mat-card-subtitle>Send the first message to create a new chat.</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      Existing chats are loaded from the chat API and are available in the sidebar.
+    </mat-card-content>
+
+    <mat-card-actions>
+      <ph-chat-composer (messageSent)="createChat($event)" />
+    </mat-card-actions>
+  </mat-card>
+</main>

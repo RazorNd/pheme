@@ -1,14 +1,17 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { provideSessionAuth, sessionAuthInterceptor } from '@pheme/auth';
+import { provideChat } from '@pheme/chat';
 
 import { routes } from './app.routes';
-import { authInterceptor } from './services/auth-interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideChat({ apiBaseUrl: '/api' }),
+    provideSessionAuth({ apiBaseUrl: '/api', storageKey: 'simple-chat.authenticated' }),
+    provideHttpClient(withInterceptors([sessionAuthInterceptor])),
     provideRouter(routes, withInMemoryScrolling(), withComponentInputBinding()),
   ],
 };

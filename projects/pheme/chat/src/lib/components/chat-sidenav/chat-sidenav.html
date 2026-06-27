@@ -1,0 +1,51 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav
+    id="chat-navigation"
+    class="sidebar"
+    [mode]="sidenavMode()"
+    [opened]="sidenavOpened()"
+    [fixedInViewport]="isCompactLayout()"
+    (openedChange)="setSidenavOpened($event)"
+    aria-label="Chat navigation"
+  >
+    <mat-nav-list class="chat-list" aria-labelledby="recent-chats-heading">
+      <h2 id="recent-chats-heading" mat-subheader>Recent chats</h2>
+
+      @for (chat of chats(); track chat.id) {
+        <a
+          mat-list-item
+          lines="1"
+          [routerLink]="chatRoute(chat.id)"
+          routerLinkActive="mdc-list-item--activated"
+          (click)="closeCompactSidenav()"
+        >
+          {{ chat.title }}
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="content">
+    <mat-toolbar>
+      <button
+        mat-icon-button
+        type="button"
+        [attr.aria-controls]="'chat-navigation'"
+        [attr.aria-expanded]="sidenavOpened()"
+        [attr.aria-label]="sidenavOpened() ? 'Close chat list' : 'Open chat list'"
+        (click)="toggleSidenav()"
+      >
+        <mat-icon>menu</mat-icon>
+      </button>
+      <span>{{ title() }}</span>
+      <span class="toolbar-spacer"></span>
+      <a mat-icon-button [routerLink]="newChatPath()" aria-label="Start new chat">
+        <mat-icon>post_add</mat-icon>
+      </a>
+    </mat-toolbar>
+
+    <div class="page">
+      <ng-content />
+    </div>
+  </mat-sidenav-content>
+</mat-sidenav-container>
