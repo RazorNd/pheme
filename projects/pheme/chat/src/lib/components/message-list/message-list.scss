@@ -4,12 +4,15 @@
   display: block;
   min-height: 0;
   overflow: hidden;
+  position: relative;
 }
 
 .messages {
+  --message-list-gap: 12px;
+
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--message-list-gap);
   margin: 0 auto;
   max-width: 840px;
   min-height: 0;
@@ -19,6 +22,20 @@
   padding: 24px;
   width: 100%;
   box-sizing: border-box;
+}
+
+.latest-message-anchor {
+  block-size: 1px;
+  flex: 0 0 auto;
+  margin-block-start: calc(var(--message-list-gap) * -1);
+}
+
+.scroll-to-latest {
+  bottom: 20px;
+  left: 50%;
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 1;
 }
 
 mat-card {
@@ -82,6 +99,10 @@ mat-card-content {
 @media (max-width: 720px) {
   .messages {
     padding-inline: 12px;
+  }
+
+  .scroll-to-latest {
+    bottom: 12px;
   }
 
   mat-card {
