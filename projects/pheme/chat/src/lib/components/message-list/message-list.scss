@@ -1,5 +1,3 @@
-@use '@angular/material' as mat;
-
 :host {
   display: block;
   min-height: 0;
@@ -38,64 +36,6 @@
   z-index: 1;
 }
 
-mat-card {
-  max-width: 80%;
-}
-
-mat-card-content {
-  white-space: pre-wrap;
-}
-
-.user-message {
-  align-self: flex-end;
-}
-
-.generating-message {
-  align-items: center;
-
-  mat-spinner {
-    margin: 16px;
-  }
-}
-
-.message-status {
-  align-items: center;
-  color: var(--mat-sys-on-surface-variant);
-  display: flex;
-  justify-content: flex-end;
-}
-
-.user-message-status mat-icon {
-  @include mat.icon-overrides(
-    (
-      color: var(--mat-sys-on-surface-variant),
-    )
-  );
-  opacity: 0.7;
-  font-size: 16px;
-  height: 16px;
-  width: 16px;
-  padding: 4px 8px;
-}
-
-.saved-status mat-icon {
-  @include mat.icon-overrides(
-    (
-      color: var(--mat-sys-primary),
-    )
-  );
-  opacity: 1;
-}
-
-.failed-status mat-icon {
-  @include mat.icon-overrides(
-    (
-      color: var(--mat-sys-error),
-    )
-  );
-  opacity: 1;
-}
-
 @media (max-width: 720px) {
   .messages {
     padding-inline: 12px;
@@ -103,9 +43,5 @@ mat-card-content {
 
   .scroll-to-latest {
     bottom: 12px;
-  }
-
-  mat-card {
-    max-width: 100%;
   }
 }
