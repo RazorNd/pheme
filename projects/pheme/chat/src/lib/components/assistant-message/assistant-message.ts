@@ -2,17 +2,18 @@ import { Component, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MarkdownContent } from '../markdown-content/markdown-content';
 import type { AssistantMessage as AssistantMessageModel } from '../../models/chat';
 
 @Component({
   selector: 'ph-assistant-message',
-  imports: [MatCardModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [MarkdownContent, MatCardModule, MatIconModule, MatProgressSpinnerModule],
   template: `
     <mat-card [class.generating-message]="message().status === 'generating'" appearance="outlined">
       <mat-card-content
         [attr.aria-label]="message().status === 'generating' ? 'Assistant is generating' : null"
       >
-        {{ message().text }}
+        <ph-markdown-content [text]="message().text" />
       </mat-card-content>
 
       @if (message().status === 'generating') {

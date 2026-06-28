@@ -12,7 +12,7 @@
 - [x] Extend the message model so the UI can show whether a user message has been saved on the backend.
 - [x] Show a clear loading state while an assistant message is being generated.
 - [ ] Design explicit `ChatStore` error handling instead of silently swallowing load/create/send failures.
-- [ ] Render Markdown content in assistant messages.
+- [x] Render Markdown content in assistant messages.
 
 ## Navigation And Layout
 
