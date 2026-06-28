@@ -16,5 +16,5 @@
 
 ## Navigation And Layout
 
-- [ ] Improve sidebar spacing so chat navigation feels less cramped.
+- [x] Improve sidebar spacing so chat navigation feels less cramped.
 - [ ] Remember whether the sidebar was open or closed after page reloads.
