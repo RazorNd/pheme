@@ -61,6 +61,14 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Check both desktop and mobile viewport sizes for layout regressions.
 - Review browser console warnings/errors and mention any unresolved visual or runtime issues in the final response.
 
+## Mock Server MCP
+
+- The project configures a `mock-server` MCP server in `opencode.json`; it runs `npm run mock:mcp` and controls the local mock REST API used by the chat UI.
+- Prefer the `mock-server` MCP tools over manual API calls when inspecting or changing mock chat behavior during debugging.
+- Use it to check server status, list/reset chats, inspect messages, switch assistant response presets, set custom streamed responses, tune streaming delays, or simulate stream failures.
+- If you temporarily change mock behavior for a visual/debugging scenario, restore the previous/default behavior before finishing unless the user explicitly wants the new behavior to remain.
+- When changing MCP configuration in `opencode.json`, remind the user to restart opencode because config-time files are not hot-reloaded.
+
 ## Commit Messages
 
 - Use a concise imperative subject line.
