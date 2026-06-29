@@ -193,7 +193,7 @@ export class ChatStore {
     action: MessageAction,
   ): Message[] => {
     if (action.type === 'loaded') {
-      return action.messages;
+      return this.mergeLoadedMessages(messages, action.messages);
     }
 
     switch (action.type) {
@@ -321,6 +321,17 @@ export class ChatStore {
     update: (message: Message) => Message,
   ): Message[] {
     return messages.map((message) => (message.id === messageId ? update(message) : message));
+  }
+
+  private mergeLoadedMessages(currentMessages: Message[], loadedMessages: Message[]): Message[] {
+    if (currentMessages.length === 0) {
+      return loadedMessages;
+    }
+
+    const loadedMessageIds = new Set(loadedMessages.map(({ id }) => id));
+    const localMessages = currentMessages.filter(({ id }) => !loadedMessageIds.has(id));
+
+    return [...loadedMessages, ...localMessages];
   }
 
   private createPendingMessageId(): string {

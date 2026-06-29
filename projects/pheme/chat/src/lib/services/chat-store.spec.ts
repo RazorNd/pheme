@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { defer, EMPTY } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
-import type { ChatSummary, Message } from '../models/chat';
-import { ChatClient } from './chat-client';
-import { ChatStore } from './chat-store';
+import type { ChatSummary, Message } from '@pheme/chat';
+import { ChatClient } from '@pheme/chat';
+import { ChatStore } from '@pheme/chat';
 import { Mock } from 'vitest';
 
 describe('ChatStore', () => {
@@ -136,6 +136,31 @@ describe('ChatStore', () => {
 
       expect(client.sendMessage).toHaveBeenCalledOnce();
       expect(client.sendMessage).toHaveBeenCalledWith('chat-1', 'Hi');
+    });
+  });
+
+  it('keeps a pending sent message when loaded messages arrive later', () => {
+    scheduler.run(({ cold, expectObservable }) => {
+      client.loadMessages.mockReturnValue(cold('---a|', { a: [] }));
+      client.sendMessage.mockReturnValue(
+        cold('----a|', {
+          a: { type: 'user.message.saved', messageId: 'user-1' },
+        }),
+      );
+      mockRandomIds('user-1');
+
+      scheduler.schedule(() => store.sendMessage('chat-1', 'Hi'), 1);
+
+      expectObservable(store.loadMessages('chat-1')).toBe('ab-b-c', {
+        a: [],
+        b: [{ id: 'pending-user-1', author: 'user', status: 'pending', text: 'Hi' }],
+        c: [{ id: 'user-1', author: 'user', status: 'saved', text: 'Hi' }],
+      });
+
+      scheduler.flush();
+
+      expect(client.loadMessages).toHaveBeenCalledOnce();
+      expect(client.sendMessage).toHaveBeenCalledOnce();
     });
   });
 
