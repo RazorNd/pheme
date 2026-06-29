@@ -9,10 +9,13 @@ The package provides a small Angular auth layer for demo and prototype chat appl
 Primary entrypoint `@pheme/auth`:
 
 - `provideSessionAuth` and `SESSION_AUTH_CONFIG` for configuring auth endpoints and routes.
-- `LoginPage` for a ready-to-use Material login screen.
 - `SessionAuthService` for login, logout, and local authenticated state.
 - `sessionAuthGuard` for protecting routes.
 - `sessionAuthInterceptor` for adding XSRF headers to state-changing requests.
+
+Secondary entrypoint `@pheme/auth/pages/login`:
+
+- `LoginPage` for a ready-to-use Material login screen.
 
 ## API Expectations
 

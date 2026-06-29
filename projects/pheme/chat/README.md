@@ -2,7 +2,7 @@
 
 Angular chat primitives for prototyping AI chat applications with Pheme.
 
-The package contains reusable standalone components, models, services, and stream parsing helpers. It is designed to be used directly in product prototypes or through the demo pages exported from the secondary `@pheme/chat/pages` entrypoint.
+The package contains reusable standalone components, models, services, and stream parsing helpers. It is designed to be used directly in product prototypes or through the demo pages exported from per-page secondary entrypoints.
 
 ## Exports
 
@@ -16,9 +16,12 @@ Primary entrypoint `@pheme/chat`:
 - `ChatClient` and `ChatStore` for API access and UI state orchestration.
 - `parseJsonLines` for NDJSON response streams.
 
-Secondary entrypoint `@pheme/chat/pages`:
+Secondary entrypoint `@pheme/chat/pages/home`:
 
 - `HomePage` for starting a new chat.
+
+Secondary entrypoint `@pheme/chat/pages/chat`:
+
 - `ChatPage` for displaying and continuing an existing chat.
 
 ## API Expectations

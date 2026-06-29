@@ -4,17 +4,17 @@ import { sessionAuthGuard } from '@pheme/auth';
 export const routes: Routes = [
   {
     path: 'login',
-    loadComponent: () => import('@pheme/auth').then((m) => m.LoginPage),
+    loadComponent: () => import('@pheme/auth/pages/login').then((m) => m.LoginPage),
   },
   {
     path: '',
     canActivate: [sessionAuthGuard],
-    loadComponent: () => import('@pheme/chat/pages').then((m) => m.HomePage),
+    loadComponent: () => import('@pheme/chat/pages/home').then((m) => m.HomePage),
   },
   {
     path: 'chats/:chatId',
     canActivate: [sessionAuthGuard],
-    loadComponent: () => import('@pheme/chat/pages').then((m) => m.ChatPage),
+    loadComponent: () => import('@pheme/chat/pages/chat').then((m) => m.ChatPage),
   },
   {
     path: '404',
