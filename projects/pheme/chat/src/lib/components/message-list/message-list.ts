@@ -43,6 +43,7 @@ export class MessageList {
 
   private readonly messageScroller = viewChild<ElementRef<HTMLElement>>('messageScroller');
   private readonly latestMessageAnchor = viewChild<ElementRef<HTMLElement>>('latestMessageAnchor');
+  private lastRenderedMessageId: string | undefined;
   protected readonly isAnchoredToLatest = signal(true);
 
   constructor() {
@@ -70,11 +71,16 @@ export class MessageList {
 
     afterRenderEffect({
       write: () => {
-        this.messages();
+        const messages = this.messages();
+        const latestMessage = messages.at(-1);
+        const hasNewLatestMessage = latestMessage?.id !== this.lastRenderedMessageId;
+        const shouldRevealSentMessage = hasNewLatestMessage && latestMessage?.author === 'user';
 
         const anchor = this.latestMessageAnchor()?.nativeElement;
 
-        if (!anchor || !this.isAnchoredToLatest()) {
+        this.lastRenderedMessageId = latestMessage?.id;
+
+        if (!anchor || (!this.isAnchoredToLatest() && !shouldRevealSentMessage)) {
           return;
         }
 

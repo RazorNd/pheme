@@ -69,6 +69,38 @@ describe('MessageList', () => {
     expect(getUserMessages(fixture)).toHaveLength(1);
     expect(getAssistantMessages(fixture)).toHaveLength(1);
   });
+
+  it('scrolls to a newly sent user message even when not anchored to latest', () => {
+    const fixture = createComponent([
+      {
+        author: 'assistant',
+        id: 'assistant-1',
+        status: 'complete',
+        text: 'Existing message',
+      },
+    ]);
+    const scrollIntoView = vi.mocked(window.HTMLElement.prototype.scrollIntoView);
+
+    scrollIntoView.mockClear();
+    fixture.componentInstance['isAnchoredToLatest'].set(false);
+    fixture.componentRef.setInput('messages', [
+      {
+        author: 'assistant',
+        id: 'assistant-1',
+        status: 'complete',
+        text: 'Existing message',
+      },
+      {
+        author: 'user',
+        id: 'pending-user-1',
+        status: 'pending',
+        text: 'New message',
+      },
+    ] satisfies Message[]);
+    fixture.detectChanges();
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'end' });
+  });
 });
 
 function createComponent(messages: Message[]): ComponentFixture<MessageList> {
