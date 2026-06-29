@@ -4,10 +4,12 @@
 }
 
 .generating-message {
-  align-items: center;
-
   mat-spinner {
     margin: 16px;
+  }
+  mat-card-footer {
+    display: flex;
+    justify-content: center;
   }
 }
 
