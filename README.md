@@ -1,59 +1,102 @@
-# SimpleChat
+<p align="center">
+  <img src="public/branding/pheme-lockup.svg" width="320" alt="Pheme" />
+</p>
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.0.0.
+# Pheme
 
-## Development server
+Pheme is an Angular component library for quickly prototyping AI chat applications. It provides reusable chat UI building blocks, session-auth helpers, and API-facing services that make it easier to assemble a working chat experience without starting from a blank Angular app.
 
-To start a local development server, run:
+This repository also contains `simple-chat`, a demo application used as a development playground for the library. The app shows the current components in a real routed shell and makes it convenient to test layout, authentication, streaming responses, and mock API contracts while the library evolves.
 
-```bash
-ng serve
-```
+## Workspace
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- `simple-chat` - demo Angular application for developing and validating Pheme components.
+- `@pheme/chat` - chat components, models, store/client services, NDJSON stream parsing, and optional routed pages.
+- `@pheme/auth` - session-based authentication utilities, login page, route guard, and HTTP interceptor.
+- `docs/openapi.yaml` - API contract used by the demo and mock backend.
+- `mock/chat-api.mock.json` - mock chat API mappings for local UI development.
 
-## Code scaffolding
+## Features
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+- Chat shell with sidebar navigation and chat summaries.
+- Message list with user and assistant message states.
+- Composer with fast keyboard input and multiline support.
+- Markdown rendering for assistant messages.
+- NDJSON parsing for streamed assistant responses.
+- Session login flow with XSRF-aware requests.
+- Standalone Angular components and lazy-loaded demo routes.
 
-```bash
-ng generate component component-name
-```
+## Requirements
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+- Node.js compatible with Angular 22.
+- npm 11.13.0 or newer, matching the checked-in `packageManager` field.
 
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+Install dependencies:
 
 ```bash
-ng test
+npm install
 ```
 
-## Running end-to-end tests
+## Development
 
-For end-to-end (e2e) testing, run:
+Start the demo app:
 
 ```bash
-ng e2e
+npm start
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+The application is served at `http://localhost:4200/` and proxies `/api` requests to `http://localhost:8080` through `proxy.conf.json`.
 
-## Additional Resources
+Run unit tests:
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+```bash
+npm test
+```
+
+Build the demo app:
+
+```bash
+npm run build
+```
+
+Build a library package:
+
+```bash
+ng build @pheme/chat
+ng build @pheme/auth
+```
+
+## Local API Contract
+
+The demo expects a session-authenticated chat API under `/api`. The OpenAPI description is stored in `docs/openapi.yaml` and covers:
+
+- `GET /csrf` for XSRF cookie setup.
+- `POST /login` and `POST /logout` for session handling.
+- `GET /chats` and `POST /chats` for chat summaries and first-message creation.
+- `GET /chats/{chatId}/messages` and `POST /chats/{chatId}/messages` for message history and streamed assistant responses.
+
+Streaming endpoints return newline-delimited JSON events such as `user.message.saved`, `assistant.message.started`, `assistant.message.delta`, and `assistant.message.completed`.
+
+## Using The Libraries
+
+The demo app is intentionally thin and wires the packages the same way a consuming application would:
+
+```ts
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideSessionAuth, sessionAuthInterceptor } from '@pheme/auth';
+import { provideChat } from '@pheme/chat';
+
+export const appConfig = {
+  providers: [
+    provideChat({ apiBaseUrl: '/api' }),
+    provideSessionAuth({ apiBaseUrl: '/api' }),
+    provideHttpClient(withInterceptors([sessionAuthInterceptor])),
+  ],
+};
+```
+
+Use `@pheme/chat` for composable chat primitives and `@pheme/chat/pages` when you want the prebuilt demo-style pages.
+
+## Project Status
+
+Pheme is an early-stage prototyping library. The current focus is a polished chat baseline: reliable message state, practical auth integration, accessible Material-based UI, and a documented API contract for local experimentation.

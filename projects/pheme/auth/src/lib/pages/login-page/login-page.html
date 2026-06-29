@@ -1,5 +1,15 @@
 <main class="login-page" aria-labelledby="login-title">
   <mat-card appearance="outlined" class="login-card">
+    @if (brandLogoUrl || brandName) {
+      <div class="brand" aria-label="Application">
+        @if (brandLogoUrl) {
+          <img [ngSrc]="brandLogoUrl" width="40" height="48" alt="" priority />
+        }
+        @if (brandName) {
+          <span>{{ brandName }}</span>
+        }
+      </div>
+    }
     <mat-card-header>
       <mat-card-title id="login-title">Sign in</mat-card-title>
       <mat-card-subtitle>Sign in to open your chats.</mat-card-subtitle>

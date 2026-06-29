@@ -1,5 +1,6 @@
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,6 +20,7 @@ import { ChatSummary } from '../../models/chat';
     MatListModule,
     MatSidenavModule,
     MatToolbarModule,
+    NgOptimizedImage,
     RouterLink,
     RouterLinkActive,
   ],
@@ -31,6 +33,7 @@ export class ChatSidenav {
 
   readonly chats = input.required<ChatSummary[]>();
   readonly title = input('Simple Chat');
+  readonly brandLogoUrl = input('');
   readonly chatPath = input<readonly string[]>(this.chatConfig.chatPath);
   readonly newChatPath = input<readonly string[]>(this.chatConfig.newChatPath);
 

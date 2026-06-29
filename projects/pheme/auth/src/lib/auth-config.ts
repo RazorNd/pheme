@@ -2,6 +2,8 @@ import { makeEnvironmentProviders, InjectionToken, type EnvironmentProviders } f
 
 export interface SessionAuthConfig {
   apiBaseUrl: string;
+  brandLogoUrl: string;
+  brandName: string;
   csrfPath: string;
   loginPath: string;
   loginRoute: readonly string[];
@@ -10,6 +12,8 @@ export interface SessionAuthConfig {
 
 const defaultSessionAuthConfig: SessionAuthConfig = {
   apiBaseUrl: '/api',
+  brandLogoUrl: '',
+  brandName: '',
   csrfPath: '/csrf',
   loginPath: '/login',
   loginRoute: ['/login'],
@@ -21,9 +25,7 @@ export const SESSION_AUTH_CONFIG = new InjectionToken<SessionAuthConfig>('SESSIO
   factory: () => defaultSessionAuthConfig,
 });
 
-export function provideSessionAuth(
-  config: Partial<SessionAuthConfig> = {},
-): EnvironmentProviders {
+export function provideSessionAuth(config: Partial<SessionAuthConfig> = {}): EnvironmentProviders {
   return makeEnvironmentProviders([
     {
       provide: SESSION_AUTH_CONFIG,

@@ -1,64 +1,66 @@
-# Chat
+# @pheme/chat
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.0.0.
+Angular chat primitives for prototyping AI chat applications with Pheme.
 
-## Code scaffolding
+The package contains reusable standalone components, models, services, and stream parsing helpers. It is designed to be used directly in product prototypes or through the demo pages exported from the secondary `@pheme/chat/pages` entrypoint.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Exports
 
-```bash
-ng generate component component-name
+Primary entrypoint `@pheme/chat`:
+
+- `provideChat` and `CHAT_CONFIG` for API and route configuration.
+- `ChatComposer` for message input.
+- `ChatSidenav` for chat navigation shells.
+- `MessageList` for rendering user and assistant messages.
+- Chat models including `Message`, `UserMessage`, `AssistantMessage`, and `ChatSummary`.
+- `ChatClient` and `ChatStore` for API access and UI state orchestration.
+- `parseJsonLines` for NDJSON response streams.
+
+Secondary entrypoint `@pheme/chat/pages`:
+
+- `HomePage` for starting a new chat.
+- `ChatPage` for displaying and continuing an existing chat.
+
+## API Expectations
+
+The default configuration uses `/api` as the base URL and expects endpoints compatible with the root workspace OpenAPI contract:
+
+- `GET /chats`
+- `POST /chats`
+- `GET /chats/{chatId}/messages`
+- `POST /chats/{chatId}/messages`
+
+Create and send operations stream newline-delimited JSON events so the UI can show saved user messages, in-progress assistant responses, deltas, completion, and errors.
+
+## Configuration
+
+Register the package in the consuming application configuration:
+
+```ts
+import { provideChat } from '@pheme/chat';
+
+export const appConfig = {
+  providers: [provideChat({ apiBaseUrl: '/api' })],
+};
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Available configuration fields:
+
+- `apiBaseUrl` - base URL for chat API requests.
+- `chatPath` - router commands used for existing chat links.
+- `newChatPath` - router commands used for starting a new chat.
+
+`ChatSidenav` also accepts `title` and `brandLogoUrl` inputs so a demo shell can carry the consuming app's brand without forking the component.
+
+## Build And Test
+
+From the workspace root:
 
 ```bash
-ng generate --help
+ng build @pheme/chat
+ng test @pheme/chat
 ```
 
-## Building
+## Status
 
-To build the library, run:
-
-```bash
-ng build chat
-```
-
-This command will compile your project, and the build artifacts will be placed in the `dist/` directory.
-
-### Publishing the Library
-
-Once the project is built, you can publish your library by following these steps:
-
-1. Navigate to the `dist` directory:
-
-   ```bash
-   cd dist/chat
-   ```
-
-2. Run the `npm publish` command to publish your library to the npm registry:
-   ```bash
-   npm publish
-   ```
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+This package is optimized for fast prototyping rather than a frozen public API. Prefer small, composable imports when building experiments and use the demo app to validate layout, accessibility, and streaming behavior.

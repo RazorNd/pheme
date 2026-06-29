@@ -12,8 +12,30 @@
 }
 
 .brand {
+  align-items: center;
   color: inherit;
+  display: inline-flex;
+  font: var(--mat-sys-title-medium);
+  gap: 10px;
+  min-width: 0;
   text-decoration: none;
+
+  img {
+    display: block;
+    flex: 0 0 auto;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:focus-visible {
+    border-radius: var(--mat-sys-corner-small);
+    outline: 3px solid var(--mat-sys-primary);
+    outline-offset: 3px;
+  }
 }
 
 .sidebar {

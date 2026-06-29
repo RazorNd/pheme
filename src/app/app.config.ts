@@ -10,7 +10,12 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideChat({ apiBaseUrl: '/api' }),
-    provideSessionAuth({ apiBaseUrl: '/api', storageKey: 'simple-chat.authenticated' }),
+    provideSessionAuth({
+      apiBaseUrl: '/api',
+      brandLogoUrl: '/branding/pheme-mark.svg',
+      brandName: 'Pheme',
+      storageKey: 'simple-chat.authenticated',
+    }),
     provideHttpClient(withInterceptors([sessionAuthInterceptor])),
     provideRouter(routes, withInMemoryScrolling(), withComponentInputBinding()),
   ],

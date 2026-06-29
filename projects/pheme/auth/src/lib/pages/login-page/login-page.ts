@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { NgOptimizedImage } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,6 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { SESSION_AUTH_CONFIG } from '../../auth-config';
 import { SessionAuthService } from '../../services/session-auth-service';
 
 @Component({
@@ -16,15 +18,20 @@ import { SessionAuthService } from '../../services/session-auth-service';
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
+    NgOptimizedImage,
     ReactiveFormsModule,
   ],
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
 })
 export class LoginPage {
+  private readonly authConfig = inject(SESSION_AUTH_CONFIG);
   private readonly authService = inject(SessionAuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+
+  protected readonly brandLogoUrl = this.authConfig.brandLogoUrl;
+  protected readonly brandName = this.authConfig.brandName;
 
   protected readonly form = new FormGroup({
     username: new FormControl('', { nonNullable: true, validators: [Validators.required] }),

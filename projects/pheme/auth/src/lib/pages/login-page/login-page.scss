@@ -11,7 +11,20 @@
 .login-card {
   justify-self: center;
   max-width: 420px;
+  padding-top: 8px;
   width: 100%;
+}
+
+.brand {
+  align-items: center;
+  display: flex;
+  font: var(--mat-sys-headline-small);
+  gap: 12px;
+  padding: 16px 16px 8px;
+
+  img {
+    display: block;
+  }
 }
 
 .login-form {

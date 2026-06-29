@@ -1,64 +1,64 @@
-# Auth
+# @pheme/auth
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.0.0.
+Session authentication utilities for Pheme prototypes.
 
-## Code scaffolding
+The package provides a small Angular auth layer for demo and prototype chat applications that use cookie-backed sessions and XSRF-protected state-changing requests.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Exports
 
-```bash
-ng generate component component-name
+Primary entrypoint `@pheme/auth`:
+
+- `provideSessionAuth` and `SESSION_AUTH_CONFIG` for configuring auth endpoints and routes.
+- `LoginPage` for a ready-to-use Material login screen.
+- `SessionAuthService` for login, logout, and local authenticated state.
+- `sessionAuthGuard` for protecting routes.
+- `sessionAuthInterceptor` for adding XSRF headers to state-changing requests.
+
+## API Expectations
+
+The default configuration uses `/api` as the base URL and expects these endpoints:
+
+- `GET /csrf` to issue or refresh the `XSRF-TOKEN` cookie.
+- `POST /login` to authenticate and create a session cookie.
+- `POST /logout` to end the current session.
+
+The interceptor reads the `XSRF-TOKEN` cookie and sends it as `X-XSRF-TOKEN` on mutating API requests.
+
+## Configuration
+
+Register the package in the consuming application configuration:
+
+```ts
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideSessionAuth, sessionAuthInterceptor } from '@pheme/auth';
+
+export const appConfig = {
+  providers: [
+    provideSessionAuth({ apiBaseUrl: '/api' }),
+    provideHttpClient(withInterceptors([sessionAuthInterceptor])),
+  ],
+};
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Available configuration fields:
+
+- `apiBaseUrl` - base URL for auth API requests.
+- `brandLogoUrl` - optional logo URL displayed on the login page.
+- `brandName` - optional brand name displayed on the login page.
+- `csrfPath` - path used to request an XSRF cookie.
+- `loginPath` - path used to submit credentials.
+- `loginRoute` - router commands used when redirecting unauthenticated users.
+- `storageKey` - local storage key used for the lightweight authenticated flag.
+
+## Build And Test
+
+From the workspace root:
 
 ```bash
-ng generate --help
+ng build @pheme/auth
+ng test @pheme/auth
 ```
 
-## Building
+## Status
 
-To build the library, run:
-
-```bash
-ng build auth
-```
-
-This command will compile your project, and the build artifacts will be placed in the `dist/` directory.
-
-### Publishing the Library
-
-Once the project is built, you can publish your library by following these steps:
-
-1. Navigate to the `dist` directory:
-
-   ```bash
-   cd dist/auth
-   ```
-
-2. Run the `npm publish` command to publish your library to the npm registry:
-   ```bash
-   npm publish
-   ```
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+This package is intentionally minimal. It is useful for chat prototypes that need realistic route protection and request behavior without bringing in a full identity provider integration.

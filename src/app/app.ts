@@ -10,7 +10,11 @@ import { SessionAuthService } from '@pheme/auth';
   imports: [ChatSidenav, RouterOutlet],
   template: `
     @if (authService.isAuthenticated()) {
-      <ph-chat-sidenav [chats]="chats.value()">
+      <ph-chat-sidenav
+        [chats]="chats.value()"
+        title="Pheme"
+        brandLogoUrl="/branding/pheme-mark.svg"
+      >
         <router-outlet />
       </ph-chat-sidenav>
     } @else {

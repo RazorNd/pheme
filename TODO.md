@@ -1,4 +1,6 @@
-# TODO
+# Pheme Roadmap
+
+This list tracks the remaining work for turning the current demo-driven prototype into a more complete Angular AI chat component library.
 
 ## Chat Experience
 
