@@ -5,6 +5,7 @@ import { mockState } from './state.mts';
 import type {
   AssistantResponseSource,
   ChatMockBehavior,
+  ChatMockBehaviorPatch,
   ChatMockDelays,
   ErrorResponse,
   SendMessageRequest,
@@ -96,14 +97,14 @@ export function createMockApp() {
   });
 
   app.put('/api/mock/default-behavior', (request, response) => {
-    const behavior = readBehavior(request.body);
+    const behaviorPatch = readBehaviorPatch(request.body);
 
-    if (!behavior) {
-      sendError(response, 400, 'bad_request', 'Invalid mock behavior.');
+    if (!behaviorPatch) {
+      sendError(response, 400, 'bad_request', 'Invalid mock behavior patch.');
       return;
     }
 
-    response.json(mockState.setDefaultNewChatBehavior(behavior));
+    response.json(mockState.setDefaultNewChatBehavior(behaviorPatch));
   });
 
   app.get('/api/mock/chats/:chatId/behavior', (request, response) => {
@@ -116,14 +117,14 @@ export function createMockApp() {
   });
 
   app.put('/api/mock/chats/:chatId/behavior', (request, response) => {
-    const behavior = readBehavior(request.body);
+    const behaviorPatch = readBehaviorPatch(request.body);
 
-    if (!behavior) {
-      sendError(response, 400, 'bad_request', 'Invalid mock behavior.');
+    if (!behaviorPatch) {
+      sendError(response, 400, 'bad_request', 'Invalid mock behavior patch.');
       return;
     }
 
-    const savedBehavior = mockState.setChatBehavior(request.params.chatId, behavior);
+    const savedBehavior = mockState.setChatBehavior(request.params.chatId, behaviorPatch);
 
     if (!savedBehavior) {
       sendError(response, 404, 'not_found', 'Chat not found.');
@@ -171,7 +172,7 @@ function readMessageContent(body: unknown): string | null {
   return content.length > 0 && content.length <= 20_000 ? content : null;
 }
 
-function readBehavior(body: unknown): ChatMockBehavior | null {
+function readBehaviorPatch(body: unknown): ChatMockBehaviorPatch | null {
   if (!isRecord(body)) {
     return null;
   }
@@ -179,28 +180,18 @@ function readBehavior(body: unknown): ChatMockBehavior | null {
   const value = body as Partial<ChatMockBehavior>;
 
   if (
-    !isValidDelays(value.delays) ||
-    !isValidResponseSource(value.response) ||
-    !isValidFailAfterChunks(value.failAfterChunks) ||
-    typeof value.errorCode !== 'string' ||
-    value.errorCode.trim().length === 0 ||
-    typeof value.errorMessage !== 'string' ||
-    value.errorMessage.trim().length === 0 ||
-    !isValidTokenLength(value.tokenMinLength) ||
-    !isValidTokenLength(value.tokenMaxLength)
+    (value.delays !== undefined && !isValidDelaysPatch(value.delays)) ||
+    (value.response !== undefined && !isValidResponseSource(value.response)) ||
+    (value.failAfterChunks !== undefined && !isValidFailAfterChunks(value.failAfterChunks)) ||
+    (value.errorCode !== undefined && !isValidNonEmptyString(value.errorCode)) ||
+    (value.errorMessage !== undefined && !isValidNonEmptyString(value.errorMessage)) ||
+    (value.tokenMinLength !== undefined && !isValidTokenLength(value.tokenMinLength)) ||
+    (value.tokenMaxLength !== undefined && !isValidTokenLength(value.tokenMaxLength))
   ) {
     return null;
   }
 
-  return {
-    delays: value.delays,
-    response: value.response,
-    failAfterChunks: value.failAfterChunks,
-    errorCode: value.errorCode,
-    errorMessage: value.errorMessage,
-    tokenMinLength: value.tokenMinLength,
-    tokenMaxLength: value.tokenMaxLength,
-  };
+  return value as ChatMockBehaviorPatch;
 }
 
 function isValidDelays(value: unknown): value is ChatMockDelays {
@@ -216,6 +207,21 @@ function isValidDelays(value: unknown): value is ChatMockDelays {
     value['assistantMessageCompletedMs'],
     value['errorMs'],
   ].every(isNonNegativeFiniteNumber);
+}
+
+function isValidDelaysPatch(value: unknown): value is Partial<ChatMockDelays> {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    isOptionalNonNegativeFiniteNumber(value['chatCreatedMs']) &&
+    isOptionalNonNegativeFiniteNumber(value['userMessageSavedMs']) &&
+    isOptionalNonNegativeFiniteNumber(value['assistantMessageStartedMs']) &&
+    isOptionalNonNegativeFiniteNumber(value['chunkMs']) &&
+    isOptionalNonNegativeFiniteNumber(value['assistantMessageCompletedMs']) &&
+    isOptionalNonNegativeFiniteNumber(value['errorMs'])
+  );
 }
 
 function isValidResponseSource(value: unknown): value is AssistantResponseSource {
@@ -242,8 +248,16 @@ function isValidTokenLength(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 100;
 }
 
+function isValidNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
 function isNonNegativeFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isOptionalNonNegativeFiniteNumber(value: unknown): value is number | undefined {
+  return value === undefined || isNonNegativeFiniteNumber(value);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

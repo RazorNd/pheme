@@ -48,7 +48,7 @@ Assistant responses are split into token-like chunks. The tokenizer preserves wh
 
 ## Behavior Configuration
 
-Mock behavior can be configured globally for future chats or per existing chat:
+Mock behavior can be patched globally for future chats or per existing chat:
 
 - `GET /api/mock/default-behavior`
 - `PUT /api/mock/default-behavior`
@@ -57,27 +57,17 @@ Mock behavior can be configured globally for future chats or per existing chat:
 - `POST /api/mock/reset`
 - `GET /api/mock/assistant-responses`
 
-Example behavior payload:
+Example behavior patch payload:
 
 ```json
 {
   "delays": {
-    "chatCreatedMs": 500,
-    "userMessageSavedMs": 1500,
-    "assistantMessageStartedMs": 5000,
-    "chunkMs": 400,
-    "assistantMessageCompletedMs": 320,
-    "errorMs": 320
+    "chunkMs": 400
   },
   "response": {
     "type": "preset",
     "name": "short-summary"
-  },
-  "failAfterChunks": null,
-  "errorCode": "llm_generation_failed",
-  "errorMessage": "Failed to generate assistant response.",
-  "tokenMinLength": 4,
-  "tokenMaxLength": 6
+  }
 }
 ```
 
@@ -115,4 +105,32 @@ Type-check the mock server:
 
 ```bash
 npx tsc --project mock/tsconfig.json
+```
+
+## MCP Server
+
+Agents can control the running mock server through a stdio MCP server:
+
+```bash
+npm run mock:mcp
+```
+
+The MCP server does not mutate mock state directly. It calls the mock REST API configured by `MOCK_API_BASE_URL`, which defaults to `http://localhost:8080/api`.
+
+Available MCP tools:
+
+- `get_mock_status`
+- `list_chats`
+- `list_chat_messages`
+- `list_assistant_responses`
+- `get_default_behavior`
+- `set_default_behavior`
+- `get_chat_behavior`
+- `set_chat_behavior`
+- `reset_mock_state`
+
+Example environment override:
+
+```bash
+MOCK_API_BASE_URL=http://localhost:18080/api npm run mock:mcp
 ```

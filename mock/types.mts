@@ -57,6 +57,10 @@ export interface ChatMockBehavior {
   tokenMaxLength: number;
 }
 
+export type ChatMockBehaviorPatch = Partial<
+  Omit<ChatMockBehavior, 'delays'> & { delays: Partial<ChatMockDelays> }
+>;
+
 export interface ChatCreatedEvent {
   type: 'chat.created';
   chatId: string;

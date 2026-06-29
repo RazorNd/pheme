@@ -6,6 +6,7 @@ import type {
   AssistantResponseSource,
   Chat,
   ChatMockBehavior,
+  ChatMockBehaviorPatch,
   ChatStreamEvent,
   CreateChatStreamEvent,
   Message,
@@ -149,8 +150,8 @@ export class MockState {
     return this.cloneBehavior(this.defaultNewChatBehavior);
   }
 
-  setDefaultNewChatBehavior(behavior: ChatMockBehavior): ChatMockBehavior {
-    this.defaultNewChatBehavior = this.cloneBehavior(behavior);
+  setDefaultNewChatBehavior(behaviorPatch: ChatMockBehaviorPatch): ChatMockBehavior {
+    this.defaultNewChatBehavior = this.mergeBehavior(this.defaultNewChatBehavior, behaviorPatch);
     return this.getDefaultNewChatBehavior();
   }
 
@@ -158,12 +159,15 @@ export class MockState {
     return this.cloneBehavior(this.chatBehaviors.get(chatId) ?? this.defaultNewChatBehavior);
   }
 
-  setChatBehavior(chatId: string, behavior: ChatMockBehavior): ChatMockBehavior | undefined {
+  setChatBehavior(
+    chatId: string,
+    behaviorPatch: ChatMockBehaviorPatch,
+  ): ChatMockBehavior | undefined {
     if (!this.messagesByChatId.has(chatId)) {
       return undefined;
     }
 
-    this.chatBehaviors.set(chatId, this.cloneBehavior(behavior));
+    this.chatBehaviors.set(chatId, this.mergeBehavior(this.getChatBehavior(chatId), behaviorPatch));
     return this.getChatBehavior(chatId);
   }
 
@@ -331,6 +335,18 @@ export class MockState {
       ...behavior,
       delays: { ...behavior.delays },
       response: { ...behavior.response },
+    };
+  }
+
+  private mergeBehavior(
+    behavior: ChatMockBehavior,
+    behaviorPatch: ChatMockBehaviorPatch,
+  ): ChatMockBehavior {
+    return {
+      ...behavior,
+      ...behaviorPatch,
+      delays: { ...behavior.delays, ...behaviorPatch.delays },
+      response: behaviorPatch.response ? { ...behaviorPatch.response } : { ...behavior.response },
     };
   }
 }
