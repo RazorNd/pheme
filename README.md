@@ -14,7 +14,7 @@ This repository also contains `simple-chat`, a demo application used as a develo
 - `@pheme/chat` - chat components, models, store/client services, NDJSON stream parsing, and optional routed pages.
 - `@pheme/auth` - session-based authentication utilities, login page, route guard, and HTTP interceptor.
 - `docs/openapi.yaml` - API contract used by the demo and mock backend.
-- `mock/chat-api.mock.json` - mock chat API mappings for local UI development.
+- `mock/` - local Express mock API server for chat UI development.
 
 ## Features
 
@@ -65,6 +65,16 @@ Build a library package:
 ng build @pheme/chat
 ng build @pheme/auth
 ```
+
+## Mock API Server
+
+Start the local chat API mock server:
+
+```bash
+npm run mock:start
+```
+
+By default it listens on `http://localhost:8080/api`, which matches the Angular proxy configuration. See `mock/README.md` for endpoint details, NDJSON streaming behavior, and mock configuration examples.
 
 ## Local API Contract
 
