@@ -65,10 +65,7 @@ describe('ChatStore', () => {
     scheduler.run(({ cold, expectObservable }) => {
       client.loadChats.mockReturnValue(
         cold('--a|', {
-          a: [
-            createApiChat('chat-1', 'Existing chat'),
-            createApiChat('chat-2', 'Older chat'),
-          ],
+          a: [createApiChat('chat-1', 'Existing chat'), createApiChat('chat-2', 'Older chat')],
         }),
       );
       client.sendMessage.mockReturnValue(
@@ -110,7 +107,18 @@ describe('ChatStore', () => {
               id: 'assistant-1',
               chatId: 'chat-1',
               role: 'assistant',
-              content: 'Hi there',
+              content: [
+                { type: 'text', text: 'I will check. ' },
+                {
+                  type: 'toolCall',
+                  toolCallId: 'call-1',
+                  name: 'Read',
+                  input: { filePath: '/project/file.ts' },
+                  status: 'completed',
+                  result: { content: 'file content', isError: false },
+                },
+                { type: 'text', text: 'Hi there' },
+              ],
               createdAt: '',
             },
           ],
@@ -121,7 +129,12 @@ describe('ChatStore', () => {
         a: [],
         b: [
           { id: 'user-1', author: 'user', status: 'saved', text: 'Hello' },
-          { id: 'assistant-1', author: 'assistant', status: 'complete', text: 'Hi there' },
+          {
+            id: 'assistant-1',
+            author: 'assistant',
+            status: 'complete',
+            text: 'I will check. Hi there',
+          },
         ] satisfies Message[],
       });
 
@@ -136,18 +149,29 @@ describe('ChatStore', () => {
     scheduler.run(({ cold, expectObservable }) => {
       client.loadMessages.mockReturnValue(cold('|', { a: [] }));
       client.sendMessage.mockReturnValue(
-        cold('--abcd|', {
+        cold('--abcdef|', {
           a: { type: 'user.message.saved', messageId: 'user-1' },
           b: { type: 'assistant.message.started', messageId: 'assistant-1' },
-          c: { type: 'assistant.message.delta', content: 'Hello' },
-          d: { type: 'assistant.message.completed' },
+          c: { type: 'assistant.message.text.delta', content: 'Hello' },
+          d: {
+            type: 'assistant.message.tool.call',
+            toolCallId: 'call-1',
+            name: 'Read',
+            input: { filePath: '/project/file.ts' },
+          },
+          e: {
+            type: 'assistant.message.tool.result',
+            toolCallId: 'call-1',
+            result: { content: 'file content', isError: false },
+          },
+          f: { type: 'assistant.message.completed' },
         }),
       );
       mockRandomIds('user-1');
 
       scheduler.schedule(() => store.sendMessage('chat-1', 'Hi'), 1);
 
-      expectObservable(store.loadMessages('chat-1')).toBe('ab-cdef', {
+      expectObservable(store.loadMessages('chat-1')).toBe('ab-cde--f', {
         a: [],
         b: [{ id: 'pending-user-1', author: 'user', status: 'pending', text: 'Hi' }],
         c: [{ id: 'user-1', author: 'user', status: 'saved', text: 'Hi' }],

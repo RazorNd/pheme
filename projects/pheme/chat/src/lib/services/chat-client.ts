@@ -4,7 +4,13 @@ import { map, Observable } from 'rxjs';
 import { CHAT_CONFIG } from '../chat-config';
 import { parseJsonLines } from '../operators/parse-json-lines';
 
-export type ApiMessageRole = 'assistant' | 'user';
+export type ApiJsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | ApiJsonValue[]
+  | { [key: string]: ApiJsonValue };
 
 export interface ApiChat {
   id: string;
@@ -14,27 +20,67 @@ export interface ApiChat {
   lastMessagePreview?: string;
 }
 
-export interface ApiMessage {
+interface ApiMessageBase {
   id: string;
   chatId: string;
-  role: ApiMessageRole;
-  content: string;
   createdAt: string;
 }
+
+export interface ApiUserMessage extends ApiMessageBase {
+  role: 'user';
+  content: string;
+}
+
+export interface ApiAssistantTextBlock {
+  type: 'text';
+  text: string;
+}
+
+export interface ApiAssistantToolResult {
+  content: ApiJsonValue;
+  isError: boolean;
+}
+
+export interface ApiAssistantToolCallBlock {
+  type: 'toolCall';
+  toolCallId: string;
+  name: string;
+  input: ApiJsonValue;
+  status: 'running' | 'completed' | 'failed' | 'cancelled';
+  result?: ApiAssistantToolResult;
+}
+
+export type ApiAssistantContentBlock = ApiAssistantTextBlock | ApiAssistantToolCallBlock;
+
+export interface ApiAssistantMessage extends ApiMessageBase {
+  role: 'assistant';
+  content: ApiAssistantContentBlock[];
+}
+
+export type ApiMessage = ApiUserMessage | ApiAssistantMessage;
 
 interface ListResponse<T> {
   items: T[];
 }
 
-export type CreateChatStreamEvent =
-  | { type: 'chat.created'; chat: ApiChat }
-  | ChatStreamEvent;
+export type CreateChatStreamEvent = { type: 'chat.created'; chat: ApiChat } | ChatStreamEvent;
 
 export type ChatStreamEvent =
   | { type: 'chat.updated'; chat: ApiChat }
   | { type: 'user.message.saved'; messageId: string }
   | { type: 'assistant.message.started'; messageId: string }
-  | { type: 'assistant.message.delta'; content: string }
+  | { type: 'assistant.message.text.delta'; content: string }
+  | {
+      type: 'assistant.message.tool.call';
+      toolCallId: string;
+      name: string;
+      input: ApiJsonValue;
+    }
+  | {
+      type: 'assistant.message.tool.result';
+      toolCallId: string;
+      result: ApiAssistantToolResult;
+    }
   | { type: 'assistant.message.completed' }
   | { type: 'error'; code: string; message: string };
 

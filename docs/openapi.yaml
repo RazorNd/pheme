@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Pheme Demo Chat API
-  version: 0.1.0
+  version: 0.2.0
   description: API contract used by the Pheme demo app while developing AI chat components.
 servers:
   - url: http://localhost:8080/api
@@ -130,8 +130,8 @@ paths:
                     {"type":"user.message.saved","messageId":"msg_00000000-0000-0000-0000-000000000002"}
                     {"type":"chat.updated","chat":{"id":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","lastMessagePreview":"Let's plan a weekend trip."}}
                     {"type":"assistant.message.started","messageId":"msg_00000000-0000-0000-0000-000000000003"}
-                    {"type":"assistant.message.delta","content":"Hi"}
-                    {"type":"assistant.message.delta","content":"!"}
+                    {"type":"assistant.message.text.delta","content":"Hi"}
+                    {"type":"assistant.message.text.delta","content":"!"}
                     {"type":"assistant.message.completed"}
                     {"type":"chat.updated","chat":{"id":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:01.000Z","lastMessagePreview":"Hi!"}}
         '400':
@@ -202,10 +202,12 @@ paths:
                     {"type":"user.message.saved","messageId":"msg_00000000-0000-0000-0000-000000000002"}
                     {"type":"chat.updated","chat":{"id":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:01:00.000Z","lastMessagePreview":"Any hotel ideas?"}}
                     {"type":"assistant.message.started","messageId":"msg_00000000-0000-0000-0000-000000000003"}
-                    {"type":"assistant.message.delta","content":"Hi"}
-                    {"type":"assistant.message.delta","content":"!"}
+                    {"type":"assistant.message.text.delta","content":"I'll check the available hotels."}
+                    {"type":"assistant.message.tool.call","toolCallId":"call_00000000-0000-0000-0000-000000000004","name":"searchHotels","input":{"destination":"Paris","guests":2}}
+                    {"type":"assistant.message.tool.result","toolCallId":"call_00000000-0000-0000-0000-000000000004","result":{"content":{"hotels":[{"name":"Hotel Example","pricePerNight":180}]},"isError":false}}
+                    {"type":"assistant.message.text.delta","content":" Hotel Example is available for $180 per night."}
                     {"type":"assistant.message.completed"}
-                    {"type":"chat.updated","chat":{"id":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:01:01.000Z","lastMessagePreview":"Hi!"}}
+                    {"type":"chat.updated","chat":{"id":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:01:01.000Z","lastMessagePreview":"I'll check the available hotels. Hotel Example is available for $180 per night."}}
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '404':
@@ -314,10 +316,17 @@ components:
           type: string
           description: Short preview of the latest message.
           examples: [Let's plan a weekend trip.]
-    MessageRole:
-      type: string
-      enum: [user, assistant]
     Message:
+      description: A persisted user or assistant message.
+      oneOf:
+        - $ref: '#/components/schemas/UserMessage'
+        - $ref: '#/components/schemas/AssistantMessage'
+      discriminator:
+        propertyName: role
+        mapping:
+          user: '#/components/schemas/UserMessage'
+          assistant: '#/components/schemas/AssistantMessage'
+    UserMessage:
       type: object
       required: [id, chatId, role, content, createdAt]
       properties:
@@ -326,12 +335,97 @@ components:
         chatId:
           $ref: '#/components/schemas/ChatId'
         role:
-          $ref: '#/components/schemas/MessageRole'
+          const: user
         content:
           type: string
         createdAt:
           type: string
           format: date-time
+    AssistantMessage:
+      type: object
+      required: [id, chatId, role, content, createdAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/MessageId'
+        chatId:
+          $ref: '#/components/schemas/ChatId'
+        role:
+          const: assistant
+        content:
+          type: array
+          description: Ordered content blocks that make up the assistant response.
+          items:
+            $ref: '#/components/schemas/AssistantContentBlock'
+        createdAt:
+          type: string
+          format: date-time
+    AssistantContentBlock:
+      oneOf:
+        - $ref: '#/components/schemas/AssistantTextBlock'
+        - $ref: '#/components/schemas/AssistantToolCallBlock'
+      discriminator:
+        propertyName: type
+        mapping:
+          text: '#/components/schemas/AssistantTextBlock'
+          toolCall: '#/components/schemas/AssistantToolCallBlock'
+    AssistantTextBlock:
+      type: object
+      required: [type, text]
+      properties:
+        type:
+          const: text
+        text:
+          type: string
+          description: Markdown text generated by the assistant.
+    AssistantToolCallBlock:
+      type: object
+      description: |
+        A tool invocation and its latest execution state. The block is inserted when the tool call is emitted and
+        updated in place when the matching result arrives. `result` is required by convention when `status` is
+        `completed` or `failed`, and omitted while the call is `running` or `cancelled`.
+      required: [type, toolCallId, name, input, status]
+      properties:
+        type:
+          const: toolCall
+        toolCallId:
+          type: string
+          description: Identifier used to correlate the tool call with its result.
+          examples: [call_00000000-0000-0000-0000-000000000004]
+        name:
+          type: string
+          description: Name of the invoked tool.
+          examples: [searchHotels]
+        input:
+          description: JSON input passed to the tool.
+          $ref: '#/components/schemas/JsonValue'
+        status:
+          type: string
+          enum: [running, completed, failed, cancelled]
+        result:
+          $ref: '#/components/schemas/AssistantToolResult'
+    AssistantToolResult:
+      type: object
+      required: [content, isError]
+      properties:
+        content:
+          description: JSON value returned by the tool.
+          $ref: '#/components/schemas/JsonValue'
+        isError:
+          type: boolean
+          description: Whether the tool execution returned an error result.
+    JsonValue:
+      description: Any JSON-compatible value.
+      oneOf:
+        - type: string
+        - type: number
+        - type: boolean
+        - type: 'null'
+        - type: array
+          items:
+            $ref: '#/components/schemas/JsonValue'
+        - type: object
+          additionalProperties:
+            $ref: '#/components/schemas/JsonValue'
     ListChatsResponse:
       type: object
       required: [items]
@@ -362,8 +456,11 @@ components:
         Event emitted by the message streaming endpoint.
 
         A successful stream starts with `user.message.saved`, may emit `chat.updated` when persisted chat metadata
-        changes, then emits `assistant.message.started`, zero or more `assistant.message.delta` events,
+        changes, then emits `assistant.message.started`, zero or more assistant content events,
         `assistant.message.completed`, and may end with a final `chat.updated` containing the latest chat preview.
+
+        Assistant content events are `assistant.message.text.delta`, `assistant.message.tool.call`, and
+        `assistant.message.tool.result`. Tool calls and results are atomic events and are correlated by `toolCallId`.
 
         If generation fails after the HTTP response has started, the stream emits `error` and then closes.
         Request validation and missing chat errors are returned as regular HTTP errors before the stream starts.
@@ -371,7 +468,9 @@ components:
         - $ref: '#/components/schemas/ChatUpdatedEvent'
         - $ref: '#/components/schemas/UserMessageSavedEvent'
         - $ref: '#/components/schemas/AssistantMessageStartedEvent'
-        - $ref: '#/components/schemas/AssistantMessageDeltaEvent'
+        - $ref: '#/components/schemas/AssistantTextDeltaEvent'
+        - $ref: '#/components/schemas/AssistantToolCallEvent'
+        - $ref: '#/components/schemas/AssistantToolResultEvent'
         - $ref: '#/components/schemas/AssistantMessageCompletedEvent'
         - $ref: '#/components/schemas/StreamErrorEvent'
       discriminator:
@@ -380,7 +479,9 @@ components:
           chat.updated: '#/components/schemas/ChatUpdatedEvent'
           user.message.saved: '#/components/schemas/UserMessageSavedEvent'
           assistant.message.started: '#/components/schemas/AssistantMessageStartedEvent'
-          assistant.message.delta: '#/components/schemas/AssistantMessageDeltaEvent'
+          assistant.message.text.delta: '#/components/schemas/AssistantTextDeltaEvent'
+          assistant.message.tool.call: '#/components/schemas/AssistantToolCallEvent'
+          assistant.message.tool.result: '#/components/schemas/AssistantToolResultEvent'
           assistant.message.completed: '#/components/schemas/AssistantMessageCompletedEvent'
           error: '#/components/schemas/StreamErrorEvent'
     CreateChatStreamEvent:
@@ -394,7 +495,9 @@ components:
         - $ref: '#/components/schemas/ChatUpdatedEvent'
         - $ref: '#/components/schemas/UserMessageSavedEvent'
         - $ref: '#/components/schemas/AssistantMessageStartedEvent'
-        - $ref: '#/components/schemas/AssistantMessageDeltaEvent'
+        - $ref: '#/components/schemas/AssistantTextDeltaEvent'
+        - $ref: '#/components/schemas/AssistantToolCallEvent'
+        - $ref: '#/components/schemas/AssistantToolResultEvent'
         - $ref: '#/components/schemas/AssistantMessageCompletedEvent'
         - $ref: '#/components/schemas/StreamErrorEvent'
       discriminator:
@@ -404,7 +507,9 @@ components:
           chat.updated: '#/components/schemas/ChatUpdatedEvent'
           user.message.saved: '#/components/schemas/UserMessageSavedEvent'
           assistant.message.started: '#/components/schemas/AssistantMessageStartedEvent'
-          assistant.message.delta: '#/components/schemas/AssistantMessageDeltaEvent'
+          assistant.message.text.delta: '#/components/schemas/AssistantTextDeltaEvent'
+          assistant.message.tool.call: '#/components/schemas/AssistantToolCallEvent'
+          assistant.message.tool.result: '#/components/schemas/AssistantToolResultEvent'
           assistant.message.completed: '#/components/schemas/AssistantMessageCompletedEvent'
           error: '#/components/schemas/StreamErrorEvent'
     ChatCreatedEvent:
@@ -450,10 +555,10 @@ components:
       description: |
         Announces that the backend has created a persisted assistant message for the response being generated.
         The frontend should create or bind the visible assistant placeholder to `messageId` and append subsequent
-        `assistant.message.delta` content to that assistant message.
+        assistant content events to that assistant message.
 
-        This event is emitted after `user.message.saved` and before the first delta. It is emitted even if the
-        assistant response later fails and the stream ends with `error`.
+        This event is emitted after `user.message.saved` and before the first assistant content event. It is emitted
+        even if the assistant response later fails and the stream ends with `error`.
       required: [type, messageId]
       properties:
         type:
@@ -461,31 +566,75 @@ components:
         messageId:
           description: Backend-generated id of the assistant message being streamed.
           $ref: '#/components/schemas/MessageId'
-    AssistantMessageDeltaEvent:
+    AssistantTextDeltaEvent:
       type: object
       description: |
         Carries the next text chunk of the assistant response.
         The frontend should append `content` to the assistant message identified by the latest
         `assistant.message.started` event in the same stream.
 
-        The backend may emit zero, one, or many delta events. Delta boundaries are transport chunks and do not
+        The backend may emit zero, one, or many text delta events. Delta boundaries are transport chunks and do not
         imply word, sentence, markdown, or token boundaries.
       required: [type, content]
       properties:
         type:
-          const: assistant.message.delta
+          const: assistant.message.text.delta
         content:
           type: string
           description: Next assistant response text chunk to append as-is.
+    AssistantToolCallEvent:
+      type: object
+      description: |
+        Announces an atomic tool invocation requested by the assistant. The frontend should append a tool-call block
+        with `running` status to the assistant message and retain its position among the surrounding text blocks.
+
+        Multiple calls may be outstanding concurrently. Their results may arrive in a different order and must be
+        correlated using `toolCallId`.
+      required: [type, toolCallId, name, input]
+      properties:
+        type:
+          const: assistant.message.tool.call
+        toolCallId:
+          type: string
+          description: Identifier that is unique within the assistant response.
+          examples: [call_00000000-0000-0000-0000-000000000004]
+        name:
+          type: string
+          description: Name of the invoked tool.
+          examples: [searchHotels]
+        input:
+          description: Complete JSON input passed to the tool.
+          $ref: '#/components/schemas/JsonValue'
+    AssistantToolResultEvent:
+      type: object
+      description: |
+        Carries the complete result of a previously announced tool call. The frontend should update the existing
+        tool-call block identified by `toolCallId` instead of appending a second block.
+
+        An error result belongs to the tool-call lifecycle and does not terminate the assistant stream. A terminal
+        assistant generation failure is represented by the separate `error` event.
+      required: [type, toolCallId, result]
+      properties:
+        type:
+          const: assistant.message.tool.result
+        toolCallId:
+          type: string
+          description: Identifier from the matching `assistant.message.tool.call` event.
+          examples: [call_00000000-0000-0000-0000-000000000004]
+        result:
+          $ref: '#/components/schemas/AssistantToolResult'
     AssistantMessageCompletedEvent:
       type: object
       description: |
         Signals that assistant generation finished successfully and the assistant message has been finalized by
         the backend.
 
-        This is the last event in a successful stream. After this event the backend closes the response body.
-        The frontend should stop showing the assistant message as streaming. If the frontend needs canonical
-        persisted message data, it should refresh messages with `GET /chats/{chatId}/messages`.
+        Every emitted tool call must have a matching tool result before this event is emitted.
+
+        This is the last assistant message event in a successful stream. The backend may emit a final `chat.updated`
+        event before closing the response body. The frontend should stop showing the assistant message as streaming.
+        If the frontend needs canonical persisted message data, it should refresh messages with
+        `GET /chats/{chatId}/messages`.
       required: [type]
       properties:
         type:
@@ -495,6 +644,10 @@ components:
       description: |
         Reports a failure that happened after the HTTP streaming response had already started.
         The frontend should stop the streaming state and show the error for the current assistant response.
+
+        Tool calls without results should be treated as cancelled when this event is received. A tool execution
+        error that does not terminate assistant generation is represented by `assistant.message.tool.result` with
+        `result.isError` set to `true` instead.
 
         This event is terminal: after emitting it, the backend closes the response body and must not emit
         `assistant.message.completed`. Errors detected before streaming starts should be returned as regular

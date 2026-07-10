@@ -1,6 +1,21 @@
-import type { Chat, Message } from './types.mts';
+import type { Chat } from './types.mts';
 
-export type SeedMessage = Omit<Message, 'chatId'>;
+interface SeedMessageBase {
+  id: string;
+  createdAt: string;
+}
+
+interface SeedUserMessage extends SeedMessageBase {
+  role: 'user';
+  content: string;
+}
+
+interface SeedAssistantMessage extends SeedMessageBase {
+  role: 'assistant';
+  content: string;
+}
+
+export type SeedMessage = SeedUserMessage | SeedAssistantMessage;
 
 export interface SeedChatHistory {
   chat: Chat;
@@ -303,7 +318,7 @@ export const seedChatHistories: SeedChatHistory[] = [
           'interface ChatMockBehavior {',
           '  delays: ChatMockDelays;',
           '  response: AssistantResponseSource;',
-          '  failAfterChunks: number | null;',
+          '  failAfterEvents: number | null;',
           '}',
           '```',
           '',

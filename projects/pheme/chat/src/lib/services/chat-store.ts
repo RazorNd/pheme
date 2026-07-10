@@ -63,9 +63,7 @@ function isChatListEvent(
   return event.type === 'chat.created' || event.type === 'chat.updated';
 }
 
-function isChatMessageStreamEvent(
-  event: CreateChatStreamEvent,
-): event is ChatMessageStreamEvent {
+function isChatMessageStreamEvent(event: CreateChatStreamEvent): event is ChatMessageStreamEvent {
   return event.type !== 'chat.created' && event.type !== 'chat.updated';
 }
 
@@ -305,7 +303,7 @@ export class ChatStore {
           assistantMessageId: event.messageId,
           action: { type: 'assistantMessageStarted', messageId: event.messageId },
         };
-      case 'assistant.message.delta':
+      case 'assistant.message.text.delta':
         return {
           ...result,
           action: {
@@ -314,6 +312,9 @@ export class ChatStore {
             content: event.content,
           },
         };
+      case 'assistant.message.tool.call':
+      case 'assistant.message.tool.result':
+        return { ...result, action: null };
       case 'assistant.message.completed':
         return {
           ...result,
@@ -387,7 +388,15 @@ export class ChatStore {
             ({ content, id, role }): Message =>
               role === 'user'
                 ? { id, author: role, status: 'saved', text: content }
-                : { id, author: role, status: 'complete', text: content },
+                : {
+                    id,
+                    author: role,
+                    status: 'complete',
+                    text: content
+                      .filter((block) => block.type === 'text')
+                      .map((block) => block.text)
+                      .join(''),
+                  },
           ),
         }),
       ),

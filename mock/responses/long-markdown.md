@@ -19,7 +19,7 @@ The mock server is not only for the happy path. It should help reproduce states 
 2. The server saves the user message and emits `user.message.saved`.
 3. The server creates an assistant message and emits `assistant.message.started`.
 4. The response content is split into small chunks.
-5. Each chunk is emitted as `assistant.message.delta`.
+5. Each chunk is emitted as `assistant.message.text.delta`.
 6. The stream ends with `assistant.message.completed` or `error`.
 
 ## Delay table
@@ -29,7 +29,7 @@ The mock server is not only for the happy path. It should help reproduce states 
 | `chat.created` | Verify that a new chat appears before assistant text |
 | `user.message.saved` | Verify replacement of the temporary client id |
 | `assistant.message.started` | Verify assistant placeholder creation |
-| `assistant.message.delta` | Verify incremental markdown accumulation |
+| `assistant.message.text.delta` | Verify incremental markdown accumulation |
 | `assistant.message.completed` | Verify the final message status |
 
 ## Code sample

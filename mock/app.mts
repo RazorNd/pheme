@@ -182,7 +182,7 @@ function readBehaviorPatch(body: unknown): ChatMockBehaviorPatch | null {
   if (
     (value.delays !== undefined && !isValidDelaysPatch(value.delays)) ||
     (value.response !== undefined && !isValidResponseSource(value.response)) ||
-    (value.failAfterChunks !== undefined && !isValidFailAfterChunks(value.failAfterChunks)) ||
+    (value.failAfterEvents !== undefined && !isValidFailAfterEvents(value.failAfterEvents)) ||
     (value.errorCode !== undefined && !isValidNonEmptyString(value.errorCode)) ||
     (value.errorMessage !== undefined && !isValidNonEmptyString(value.errorMessage)) ||
     (value.tokenMinLength !== undefined && !isValidTokenLength(value.tokenMinLength)) ||
@@ -204,6 +204,8 @@ function isValidDelays(value: unknown): value is ChatMockDelays {
     value['userMessageSavedMs'],
     value['assistantMessageStartedMs'],
     value['chunkMs'],
+    value['toolCallMs'],
+    value['toolResultMs'],
     value['assistantMessageCompletedMs'],
     value['errorMs'],
   ].every(isNonNegativeFiniteNumber);
@@ -219,6 +221,8 @@ function isValidDelaysPatch(value: unknown): value is Partial<ChatMockDelays> {
     isOptionalNonNegativeFiniteNumber(value['userMessageSavedMs']) &&
     isOptionalNonNegativeFiniteNumber(value['assistantMessageStartedMs']) &&
     isOptionalNonNegativeFiniteNumber(value['chunkMs']) &&
+    isOptionalNonNegativeFiniteNumber(value['toolCallMs']) &&
+    isOptionalNonNegativeFiniteNumber(value['toolResultMs']) &&
     isOptionalNonNegativeFiniteNumber(value['assistantMessageCompletedMs']) &&
     isOptionalNonNegativeFiniteNumber(value['errorMs'])
   );
@@ -237,11 +241,64 @@ function isValidResponseSource(value: unknown): value is AssistantResponseSource
     return typeof value['content'] === 'string';
   }
 
+  if (value['type'] === 'scripted') {
+    if (!Array.isArray(value['content']) || !value['content'].every(isValidResponseBlock)) {
+      return false;
+    }
+
+    const ids = value['content']
+      .filter((block) => isRecord(block) && block['type'] === 'toolCall')
+      .map((block) => block['toolCallId'])
+      .filter((toolCallId): toolCallId is string => typeof toolCallId === 'string');
+    return new Set(ids).size === ids.length;
+  }
+
   return false;
 }
 
-function isValidFailAfterChunks(value: unknown): value is number | null {
+function isValidResponseBlock(value: unknown): boolean {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  if (value['type'] === 'text') {
+    return typeof value['text'] === 'string';
+  }
+
+  if (value['type'] !== 'toolCall') {
+    return false;
+  }
+
+  const result = value['result'];
+  return (
+    (value['toolCallId'] === undefined || isValidNonEmptyString(value['toolCallId'])) &&
+    isValidNonEmptyString(value['name']) &&
+    isJsonValue(value['input']) &&
+    isRecord(result) &&
+    isJsonValue(result['content']) &&
+    typeof result['isError'] === 'boolean'
+  );
+}
+
+function isValidFailAfterEvents(value: unknown): value is number | null {
   return value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 0);
+}
+
+function isJsonValue(value: unknown): boolean {
+  if (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'boolean' ||
+    (typeof value === 'number' && Number.isFinite(value))
+  ) {
+    return true;
+  }
+
+  if (Array.isArray(value)) {
+    return value.every(isJsonValue);
+  }
+
+  return isRecord(value) && Object.values(value).every(isJsonValue);
 }
 
 function isValidTokenLength(value: unknown): value is number {

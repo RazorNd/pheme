@@ -57,6 +57,23 @@ describe('ChatClient', () => {
         content: 'Hello',
         createdAt: '2026-01-01T00:00:00.000Z',
       },
+      {
+        id: 'message-2',
+        chatId: 'chat-1',
+        role: 'assistant' as const,
+        content: [
+          { type: 'text' as const, text: 'Checking.' },
+          {
+            type: 'toolCall' as const,
+            toolCallId: 'call-1',
+            name: 'Read',
+            input: { filePath: '/project/file.ts' },
+            status: 'completed' as const,
+            result: { content: 'file content', isError: false },
+          },
+        ],
+        createdAt: '2026-01-01T00:00:01.000Z',
+      },
     ];
     const received: unknown[] = [];
 
@@ -116,7 +133,18 @@ describe('ChatClient', () => {
         { type: 'user.message.saved', messageId: 'user-1' },
         { type: 'chat.updated', chat },
         { type: 'assistant.message.started', messageId: 'assistant-1' },
-        { type: 'assistant.message.delta', content: 'Hi' },
+        { type: 'assistant.message.text.delta', content: 'Hi' },
+        {
+          type: 'assistant.message.tool.call',
+          toolCallId: 'call-1',
+          name: 'Read',
+          input: { filePath: '/project/file.ts' },
+        },
+        {
+          type: 'assistant.message.tool.result',
+          toolCallId: 'call-1',
+          result: { content: 'file content', isError: false },
+        },
         { type: 'assistant.message.completed' },
       ]),
     );
@@ -125,7 +153,18 @@ describe('ChatClient', () => {
       { type: 'user.message.saved', messageId: 'user-1' },
       { type: 'chat.updated', chat },
       { type: 'assistant.message.started', messageId: 'assistant-1' },
-      { type: 'assistant.message.delta', content: 'Hi' },
+      { type: 'assistant.message.text.delta', content: 'Hi' },
+      {
+        type: 'assistant.message.tool.call',
+        toolCallId: 'call-1',
+        name: 'Read',
+        input: { filePath: '/project/file.ts' },
+      },
+      {
+        type: 'assistant.message.tool.result',
+        toolCallId: 'call-1',
+        result: { content: 'file content', isError: false },
+      },
       { type: 'assistant.message.completed' },
     ]);
   });

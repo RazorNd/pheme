@@ -1,4 +1,10 @@
-export type MessageRole = 'assistant' | 'user';
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
 
 export interface Chat {
   id: string;
@@ -8,13 +14,44 @@ export interface Chat {
   lastMessagePreview?: string;
 }
 
-export interface Message {
+interface BaseMessage {
   id: string;
   chatId: string;
-  role: MessageRole;
-  content: string;
   createdAt: string;
 }
+
+export interface UserMessage extends BaseMessage {
+  role: 'user';
+  content: string;
+}
+
+export interface AssistantTextBlock {
+  type: 'text';
+  text: string;
+}
+
+export interface AssistantToolResult {
+  content: JsonValue;
+  isError: boolean;
+}
+
+export interface AssistantToolCallBlock {
+  type: 'toolCall';
+  toolCallId: string;
+  name: string;
+  input: JsonValue;
+  status: 'running' | 'completed' | 'failed' | 'cancelled';
+  result?: AssistantToolResult;
+}
+
+export type AssistantContentBlock = AssistantTextBlock | AssistantToolCallBlock;
+
+export interface AssistantMessage extends BaseMessage {
+  role: 'assistant';
+  content: AssistantContentBlock[];
+}
+
+export type Message = UserMessage | AssistantMessage;
 
 export interface ListResponse<T> {
   items: T[];
@@ -39,18 +76,36 @@ export interface ChatMockDelays {
   userMessageSavedMs: number;
   assistantMessageStartedMs: number;
   chunkMs: number;
+  toolCallMs: number;
+  toolResultMs: number;
   assistantMessageCompletedMs: number;
   errorMs: number;
 }
 
+export interface AssistantResponseTextBlock {
+  type: 'text';
+  text: string;
+}
+
+export interface AssistantResponseToolCallBlock {
+  type: 'toolCall';
+  toolCallId?: string;
+  name: string;
+  input: JsonValue;
+  result: AssistantToolResult;
+}
+
+export type AssistantResponseBlock = AssistantResponseTextBlock | AssistantResponseToolCallBlock;
+
 export type AssistantResponseSource =
   | { type: 'preset'; name: string }
-  | { type: 'custom'; content: string };
+  | { type: 'custom'; content: string }
+  | { type: 'scripted'; content: AssistantResponseBlock[] };
 
 export interface ChatMockBehavior {
   delays: ChatMockDelays;
   response: AssistantResponseSource;
-  failAfterChunks: number | null;
+  failAfterEvents: number | null;
   errorCode: string;
   errorMessage: string;
   tokenMinLength: number;
@@ -81,9 +136,22 @@ export interface AssistantMessageStartedEvent {
   messageId: string;
 }
 
-export interface AssistantMessageDeltaEvent {
-  type: 'assistant.message.delta';
+export interface AssistantTextDeltaEvent {
+  type: 'assistant.message.text.delta';
   content: string;
+}
+
+export interface AssistantToolCallEvent {
+  type: 'assistant.message.tool.call';
+  toolCallId: string;
+  name: string;
+  input: JsonValue;
+}
+
+export interface AssistantToolResultEvent {
+  type: 'assistant.message.tool.result';
+  toolCallId: string;
+  result: AssistantToolResult;
 }
 
 export interface AssistantMessageCompletedEvent {
@@ -100,7 +168,9 @@ export type ChatStreamEvent =
   | ChatUpdatedEvent
   | UserMessageSavedEvent
   | AssistantMessageStartedEvent
-  | AssistantMessageDeltaEvent
+  | AssistantTextDeltaEvent
+  | AssistantToolCallEvent
+  | AssistantToolResultEvent
   | AssistantMessageCompletedEvent
   | StreamErrorEvent;
 
