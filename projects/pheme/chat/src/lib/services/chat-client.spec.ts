@@ -81,16 +81,18 @@ describe('ChatClient', () => {
     expect(request.request.reportProgress).toBe(true);
     expect(request.request.responseType).toBe('text');
 
-    emitJsonLineProgress(request, [{ type: 'chat.created', chatId: 'chat-1', title: 'New chat' }]);
+    const chat = createApiChat('chat-1', 'New chat');
+
+    emitJsonLineProgress(request, [{ type: 'chat.created', chat }]);
     request.flush(
       jsonLines([
-        { type: 'chat.created', chatId: 'chat-1', title: 'New chat' },
+        { type: 'chat.created', chat },
         { type: 'user.message.saved', messageId: 'user-1' },
       ]),
     );
 
     expect(received).toEqual([
-      { type: 'chat.created', chatId: 'chat-1', title: 'New chat' },
+      { type: 'chat.created', chat },
       { type: 'user.message.saved', messageId: 'user-1' },
     ]);
   });
@@ -106,10 +108,13 @@ describe('ChatClient', () => {
     expect(request.request.reportProgress).toBe(true);
     expect(request.request.responseType).toBe('text');
 
+    const chat = createApiChat('chat-1', 'Updated chat');
+
     emitJsonLineProgress(request, [{ type: 'user.message.saved', messageId: 'user-1' }]);
     request.flush(
       jsonLines([
         { type: 'user.message.saved', messageId: 'user-1' },
+        { type: 'chat.updated', chat },
         { type: 'assistant.message.started', messageId: 'assistant-1' },
         { type: 'assistant.message.delta', content: 'Hi' },
         { type: 'assistant.message.completed' },
@@ -118,6 +123,7 @@ describe('ChatClient', () => {
 
     expect(received).toEqual([
       { type: 'user.message.saved', messageId: 'user-1' },
+      { type: 'chat.updated', chat },
       { type: 'assistant.message.started', messageId: 'assistant-1' },
       { type: 'assistant.message.delta', content: 'Hi' },
       { type: 'assistant.message.completed' },
@@ -137,4 +143,13 @@ function emitJsonLineProgress(request: TestRequest, records: unknown[]): void {
 
 function jsonLines(records: unknown[]): string {
   return `${records.map((record) => JSON.stringify(record)).join('\n')}\n`;
+}
+
+function createApiChat(id: string, title: string) {
+  return {
+    id,
+    title,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
 }

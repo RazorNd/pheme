@@ -104,8 +104,8 @@ paths:
       operationId: createChat
       summary: Create a chat and stream the assistant response
       description: |
-        Creates a new chat from the first user message and returns the chat creation and assistant response events
-        as newline-delimited JSON. Each response line is a complete JSON object matching one of the stream event schemas.
+        Creates a new chat from the first user message and returns chat and assistant response events as
+        newline-delimited JSON. Each response line is a complete JSON object matching one of the stream event schemas.
       parameters:
         - $ref: '#/components/parameters/XsrfToken'
       requestBody:
@@ -125,12 +125,15 @@ paths:
                 createdChatAssistantResponse:
                   summary: Created chat and assistant response stream
                   value: |
-                    {"type":"chat.created","chatId":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning"}
+                    {"type":"chat.created","chat":{"id":"chat_00000000-0000-0000-0000-000000000001","title":"New chat","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","lastMessagePreview":"Let's plan a weekend trip."}}
+                    {"type":"chat.updated","chat":{"id":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","lastMessagePreview":"Let's plan a weekend trip."}}
                     {"type":"user.message.saved","messageId":"msg_00000000-0000-0000-0000-000000000002"}
+                    {"type":"chat.updated","chat":{"id":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","lastMessagePreview":"Let's plan a weekend trip."}}
                     {"type":"assistant.message.started","messageId":"msg_00000000-0000-0000-0000-000000000003"}
                     {"type":"assistant.message.delta","content":"Hi"}
                     {"type":"assistant.message.delta","content":"!"}
                     {"type":"assistant.message.completed"}
+                    {"type":"chat.updated","chat":{"id":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:01.000Z","lastMessagePreview":"Hi!"}}
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         default:
@@ -197,10 +200,12 @@ paths:
                   summary: Assistant response stream
                   value: |
                     {"type":"user.message.saved","messageId":"msg_00000000-0000-0000-0000-000000000002"}
+                    {"type":"chat.updated","chat":{"id":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:01:00.000Z","lastMessagePreview":"Any hotel ideas?"}}
                     {"type":"assistant.message.started","messageId":"msg_00000000-0000-0000-0000-000000000003"}
                     {"type":"assistant.message.delta","content":"Hi"}
                     {"type":"assistant.message.delta","content":"!"}
                     {"type":"assistant.message.completed"}
+                    {"type":"chat.updated","chat":{"id":"chat_00000000-0000-0000-0000-000000000001","title":"Trip planning","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:01:01.000Z","lastMessagePreview":"Hi!"}}
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '404':
@@ -356,12 +361,14 @@ components:
       description: |
         Event emitted by the message streaming endpoint.
 
-        A successful stream starts with `user.message.saved`, then `assistant.message.started`, then zero or more
-        `assistant.message.delta` events, and ends with `assistant.message.completed`.
+        A successful stream starts with `user.message.saved`, may emit `chat.updated` when persisted chat metadata
+        changes, then emits `assistant.message.started`, zero or more `assistant.message.delta` events,
+        `assistant.message.completed`, and may end with a final `chat.updated` containing the latest chat preview.
 
         If generation fails after the HTTP response has started, the stream emits `error` and then closes.
         Request validation and missing chat errors are returned as regular HTTP errors before the stream starts.
       oneOf:
+        - $ref: '#/components/schemas/ChatUpdatedEvent'
         - $ref: '#/components/schemas/UserMessageSavedEvent'
         - $ref: '#/components/schemas/AssistantMessageStartedEvent'
         - $ref: '#/components/schemas/AssistantMessageDeltaEvent'
@@ -370,6 +377,7 @@ components:
       discriminator:
         propertyName: type
         mapping:
+          chat.updated: '#/components/schemas/ChatUpdatedEvent'
           user.message.saved: '#/components/schemas/UserMessageSavedEvent'
           assistant.message.started: '#/components/schemas/AssistantMessageStartedEvent'
           assistant.message.delta: '#/components/schemas/AssistantMessageDeltaEvent'
@@ -379,10 +387,11 @@ components:
       description: |
         Event emitted by the chat creation streaming endpoint.
 
-        A successful stream starts with `chat.created`, then `user.message.saved`, then `assistant.message.started`,
-        then zero or more `assistant.message.delta` events, and ends with `assistant.message.completed`.
+        A successful stream starts with `chat.created`. The created chat may contain a temporary title, followed by
+        `chat.updated` once generated chat metadata is ready. The stream then emits message and assistant events.
       oneOf:
         - $ref: '#/components/schemas/ChatCreatedEvent'
+        - $ref: '#/components/schemas/ChatUpdatedEvent'
         - $ref: '#/components/schemas/UserMessageSavedEvent'
         - $ref: '#/components/schemas/AssistantMessageStartedEvent'
         - $ref: '#/components/schemas/AssistantMessageDeltaEvent'
@@ -392,6 +401,7 @@ components:
         propertyName: type
         mapping:
           chat.created: '#/components/schemas/ChatCreatedEvent'
+          chat.updated: '#/components/schemas/ChatUpdatedEvent'
           user.message.saved: '#/components/schemas/UserMessageSavedEvent'
           assistant.message.started: '#/components/schemas/AssistantMessageStartedEvent'
           assistant.message.delta: '#/components/schemas/AssistantMessageDeltaEvent'
@@ -401,18 +411,25 @@ components:
       type: object
       description: |
         Announces that the backend has created a new persisted chat for the submitted first message.
-        The frontend should add the chat to the visible chat list and navigate to it.
-      required: [type, chatId, title]
+        The frontend should add the chat to the visible chat list and navigate to it. The chat title may be temporary;
+        listen for `chat.updated` for generated metadata.
+      required: [type, chat]
       properties:
         type:
           const: chat.created
-        chatId:
-          description: Backend-generated id of the created chat.
-          $ref: '#/components/schemas/ChatId'
-        title:
-          type: string
-          description: Human-readable title generated for the new chat.
-          examples: [Trip planning]
+        chat:
+          $ref: '#/components/schemas/Chat'
+    ChatUpdatedEvent:
+      type: object
+      description: |
+        Announces that persisted chat metadata changed. The frontend should replace the local chat summary by `chat.id`
+        and move it according to `updatedAt` or the received event order.
+      required: [type, chat]
+      properties:
+        type:
+          const: chat.updated
+        chat:
+          $ref: '#/components/schemas/Chat'
     UserMessageSavedEvent:
       type: object
       description: |

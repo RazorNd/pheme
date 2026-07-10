@@ -17,7 +17,12 @@ import {
   take,
 } from 'rxjs';
 import type { ChatSummary, Message } from '../models/chat';
-import { ChatClient, type ChatStreamEvent, type CreateChatStreamEvent } from './chat-client';
+import {
+  type ApiChat,
+  ChatClient,
+  type ChatStreamEvent,
+  type CreateChatStreamEvent,
+} from './chat-client';
 
 type MessageAction =
   | { type: 'loaded'; messages: Message[] }
@@ -31,7 +36,9 @@ type MessageAction =
 
 type ChatListAction =
   | { type: 'loaded'; chats: ChatSummary[] }
-  | { type: 'created'; chat: ChatSummary };
+  | { type: 'upserted'; chat: ChatSummary };
+
+type ChatMessageStreamEvent = Exclude<ChatStreamEvent, { type: 'chat.updated' }>;
 
 interface ChatMessageAction {
   chatId: string;
@@ -50,8 +57,16 @@ function isChatCreatedEvent(
   return event.type === 'chat.created';
 }
 
-function isChatMessageStreamEvent(event: CreateChatStreamEvent): event is ChatStreamEvent {
-  return event.type !== 'chat.created';
+function isChatListEvent(
+  event: CreateChatStreamEvent,
+): event is Extract<CreateChatStreamEvent, { type: 'chat.created' | 'chat.updated' }> {
+  return event.type === 'chat.created' || event.type === 'chat.updated';
+}
+
+function isChatMessageStreamEvent(
+  event: CreateChatStreamEvent,
+): event is ChatMessageStreamEvent {
+  return event.type !== 'chat.created' && event.type !== 'chat.updated';
 }
 
 function isMessageAction(action: MessageAction | null): action is MessageAction {
@@ -65,11 +80,11 @@ export class ChatStore {
   private readonly messagesByChat = new Map<string, Observable<Message[]>>();
   private readonly messageActions$ = new ReplaySubject<ChatMessageAction>();
 
-  private readonly createdChats$ = new Subject<ChatSummary>();
+  private readonly chatUpdates$ = new Subject<ChatSummary>();
 
   private readonly chats$ = merge(
     this.fetchChats(),
-    this.createdChats$.pipe(map((chat): ChatListAction => ({ type: 'created', chat }))),
+    this.chatUpdates$.pipe(map((chat): ChatListAction => ({ type: 'upserted', chat }))),
   ).pipe(
     scan((chats, action): ChatSummary[] => {
       if (action.type === 'loaded') {
@@ -111,8 +126,9 @@ export class ChatStore {
       shareReplay({ bufferSize: 1, refCount: false }),
     );
 
-    created$.subscribe((event) => {
-      this.createdChats$.next({ id: event.chatId, title: event.title });
+    events$.pipe(filter(isChatListEvent)).subscribe({
+      next: (event) => this.chatUpdates$.next(this.toChatSummary(event.chat)),
+      error: () => undefined,
     });
 
     const messageActions$ = events$.pipe(
@@ -122,16 +138,25 @@ export class ChatStore {
     );
 
     combineLatest([messageActions$, created$])
-      .pipe(map(([action, { chatId }]) => ({ action, chatId }) as ChatMessageAction))
+      .pipe(map(([action, { chat }]) => ({ action, chatId: chat.id }) as ChatMessageAction))
       .subscribe((action) => this.dispatchMessageAction(action));
 
-    return created$.pipe(map(({ chatId }) => chatId));
+    return created$.pipe(map(({ chat }) => chat.id));
   }
 
   sendMessage(chatId: string, text: string): void {
-    this.chatClient
+    const events$ = this.chatClient
       .sendMessage(chatId, text)
+      .pipe(shareReplay({ bufferSize: 1, refCount: false }));
+
+    events$.pipe(filter(isChatListEvent)).subscribe({
+      next: (event) => this.chatUpdates$.next(this.toChatSummary(event.chat)),
+      error: () => undefined,
+    });
+
+    events$
       .pipe(
+        filter(isChatMessageStreamEvent),
         this.transformMessageAction(text),
         map((action) => ({ action, chatId }) as ChatMessageAction),
       )
@@ -140,12 +165,12 @@ export class ChatStore {
 
   private transformMessageAction(
     userMessageText: string,
-  ): OperatorFunction<ChatStreamEvent, MessageAction> {
+  ): OperatorFunction<ChatMessageStreamEvent, MessageAction> {
     const pendingUserMessageId = this.createPendingMessageId();
     return (source) =>
       source.pipe(
         catchError(() =>
-          of<ChatStreamEvent>({
+          of<ChatMessageStreamEvent>({
             type: 'error',
             code: 'request_failed',
             message: 'Request failed',
@@ -262,7 +287,7 @@ export class ChatStore {
 
   private reduceStreamEvent(
     result: StreamEventScanResult,
-    event: ChatStreamEvent,
+    event: ChatMessageStreamEvent,
   ): StreamEventScanResult {
     switch (event.type) {
       case 'user.message.saved':
@@ -343,15 +368,14 @@ export class ChatStore {
       map(
         (response): ChatListAction => ({
           type: 'loaded',
-          chats: response.map(
-            ({ id, title }): ChatSummary => ({
-              id,
-              title,
-            }),
-          ),
+          chats: response.map((chat) => this.toChatSummary(chat)),
         }),
       ),
     );
+  }
+
+  private toChatSummary({ id, title }: ApiChat): ChatSummary {
+    return { id, title };
   }
 
   private fetchMessages(chatId: string) {

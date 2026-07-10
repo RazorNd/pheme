@@ -31,7 +31,7 @@ const defaultBehavior: ChatMockBehavior = {
 };
 
 interface DelayedStreamEvent<T extends StreamEvent> {
-  event: T;
+  event: T | (() => T);
   delayMs: number;
   commit?: () => void;
 }
@@ -93,11 +93,12 @@ export class MockState {
     const chunks = this.createContentChunks(assistantContent, behavior);
     const chat: Chat = {
       id: this.createChatId(),
-      title: this.createTitle(content),
+      title: 'New chat',
       createdAt: timestamp,
       updatedAt: timestamp,
       lastMessagePreview: content,
     };
+    const generatedTitle = this.createTitle(content);
     const userMessage = this.createMessage(chat.id, 'user', content, timestamp);
     const assistantMessage = this.createMessage(
       chat.id,
@@ -108,13 +109,18 @@ export class MockState {
 
     const events: DelayedStreamEvent<CreateChatStreamEvent>[] = [
       {
-        event: { type: 'chat.created', chatId: chat.id, title: chat.title },
+        event: { type: 'chat.created', chat: this.cloneChat(chat) },
         delayMs: behavior.delays.chatCreatedMs,
         commit: () => {
-          this.chats = [chat, ...this.chats];
+          this.chats = [this.cloneChat(chat), ...this.chats];
           this.messagesByChatId.set(chat.id, []);
           this.chatBehaviors.set(chat.id, behavior);
         },
+      },
+      {
+        event: () => ({ type: 'chat.updated', chat: this.requireChat(chat.id) }),
+        delayMs: 0,
+        commit: () => this.updateChatTitle(chat.id, generatedTitle),
       },
       ...this.createMessageStreamEvents(userMessage, assistantMessage, chunks, behavior),
     ];
@@ -187,6 +193,10 @@ export class MockState {
         },
       },
       {
+        event: () => ({ type: 'chat.updated', chat: this.requireChat(userMessage.chatId) }),
+        delayMs: 0,
+      },
+      {
         event: { type: 'assistant.message.started', messageId: assistantMessage.id },
         delayMs: behavior.delays.assistantMessageStartedMs,
         commit: () => this.appendMessage({ ...assistantMessage, content: '' }),
@@ -223,6 +233,10 @@ export class MockState {
       event: { type: 'assistant.message.completed' },
       delayMs: behavior.delays.assistantMessageCompletedMs,
     });
+    events.push({
+      event: () => ({ type: 'chat.updated', chat: this.requireChatByMessage(assistantMessageId) }),
+      delayMs: 0,
+    });
     return events;
   }
 
@@ -230,8 +244,12 @@ export class MockState {
     return from(events).pipe(
       concatMap((event) => of(event).pipe(delay(event.delayMs))),
       tap(({ commit }) => commit?.()),
-      map(({ event }) => event),
+      map(({ event }) => (typeof event === 'function' ? event() : event)),
     );
+  }
+
+  private updateChatTitle(chatId: string, title: string): void {
+    this.chats = this.chats.map((chat) => (chat.id === chatId ? { ...chat, title } : chat));
   }
 
   private createMessage(
@@ -253,6 +271,30 @@ export class MockState {
     this.chats = this.chats.map((chat) =>
       chat.id === chatId ? { ...chat, lastMessagePreview: preview, updatedAt } : chat,
     );
+  }
+
+  private requireChat(chatId: string): Chat {
+    const chat = this.getChat(chatId);
+
+    if (!chat) {
+      throw new Error(`Chat ${chatId} not found.`);
+    }
+
+    return chat;
+  }
+
+  private requireChatByMessage(messageId: string): Chat {
+    for (const [chatId, messages] of this.messagesByChatId) {
+      if (messages.some((message) => message.id === messageId)) {
+        return this.requireChat(chatId);
+      }
+    }
+
+    throw new Error(`Message ${messageId} not found.`);
+  }
+
+  private cloneChat(chat: Chat): Chat {
+    return { ...chat };
   }
 
   private appendMessage(message: Message): void {

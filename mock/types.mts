@@ -63,8 +63,12 @@ export type ChatMockBehaviorPatch = Partial<
 
 export interface ChatCreatedEvent {
   type: 'chat.created';
-  chatId: string;
-  title: string;
+  chat: Chat;
+}
+
+export interface ChatUpdatedEvent {
+  type: 'chat.updated';
+  chat: Chat;
 }
 
 export interface UserMessageSavedEvent {
@@ -93,6 +97,7 @@ export interface StreamErrorEvent {
 }
 
 export type ChatStreamEvent =
+  | ChatUpdatedEvent
   | UserMessageSavedEvent
   | AssistantMessageStartedEvent
   | AssistantMessageDeltaEvent

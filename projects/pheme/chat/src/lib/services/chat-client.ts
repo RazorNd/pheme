@@ -27,10 +27,11 @@ interface ListResponse<T> {
 }
 
 export type CreateChatStreamEvent =
-  | { type: 'chat.created'; chatId: string; title: string }
+  | { type: 'chat.created'; chat: ApiChat }
   | ChatStreamEvent;
 
 export type ChatStreamEvent =
+  | { type: 'chat.updated'; chat: ApiChat }
   | { type: 'user.message.saved'; messageId: string }
   | { type: 'assistant.message.started'; messageId: string }
   | { type: 'assistant.message.delta'; content: string }

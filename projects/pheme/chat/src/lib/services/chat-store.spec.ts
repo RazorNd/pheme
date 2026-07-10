@@ -43,7 +43,7 @@ describe('ChatStore', () => {
       );
       client.createChat.mockReturnValue(
         cold('--ab|', {
-          a: { type: 'chat.created', chatId: 'chat-2', title: 'New chat' },
+          a: { type: 'chat.created', chat: createApiChat('chat-2', 'New chat') },
           b: { type: 'user.message.saved', messageId: 'user-2' },
         }),
       );
@@ -55,6 +55,39 @@ describe('ChatStore', () => {
         a: [{ id: 'chat-1', title: 'Existing chat' } satisfies ChatSummary],
         b: [
           { id: 'chat-2', title: 'New chat' },
+          { id: 'chat-1', title: 'Existing chat' },
+        ] satisfies ChatSummary[],
+      });
+    });
+  });
+
+  it('updates and moves chats when chat.updated arrives', () => {
+    scheduler.run(({ cold, expectObservable }) => {
+      client.loadChats.mockReturnValue(
+        cold('--a|', {
+          a: [
+            createApiChat('chat-1', 'Existing chat'),
+            createApiChat('chat-2', 'Older chat'),
+          ],
+        }),
+      );
+      client.sendMessage.mockReturnValue(
+        cold('--ab|', {
+          a: { type: 'user.message.saved', messageId: 'user-1' },
+          b: { type: 'chat.updated', chat: createApiChat('chat-2', 'Updated chat') },
+        }),
+      );
+      mockRandomIds('user-1');
+
+      scheduler.schedule(() => store.sendMessage('chat-2', 'Hi'), 3);
+
+      expectObservable(store.loadChats()).toBe('--a---b', {
+        a: [
+          { id: 'chat-1', title: 'Existing chat' },
+          { id: 'chat-2', title: 'Older chat' },
+        ] satisfies ChatSummary[],
+        b: [
+          { id: 'chat-2', title: 'Updated chat' },
           { id: 'chat-1', title: 'Existing chat' },
         ] satisfies ChatSummary[],
       });
@@ -268,7 +301,7 @@ describe('ChatStore', () => {
     scheduler.run(({ cold, expectObservable }) => {
       client.createChat.mockReturnValue(
         cold('--ab----c|', {
-          a: { type: 'chat.created', chatId: 'chat-1', title: 'Created chat' },
+          a: { type: 'chat.created', chat: createApiChat('chat-1', 'Created chat') },
           b: { type: 'user.message.saved', messageId: 'user-1' },
           c: { type: 'assistant.message.started', messageId: 'assistant-1' },
         }),
@@ -304,4 +337,13 @@ function mockRandomIds(...ids: string[]): void {
   vi.spyOn(crypto, 'randomUUID').mockImplementation(
     () => ids[index++] as `${string}-${string}-${string}-${string}-${string}`,
   );
+}
+
+function createApiChat(id: string, title: string) {
+  return {
+    id,
+    title,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
 }
