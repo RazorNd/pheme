@@ -133,7 +133,18 @@ describe('ChatStore', () => {
             id: 'assistant-1',
             author: 'assistant',
             status: 'complete',
-            text: 'I will check. Hi there',
+            content: [
+              { type: 'text', text: 'I will check. ' },
+              {
+                type: 'toolCall',
+                toolCallId: 'call-1',
+                name: 'Read',
+                input: { filePath: '/project/file.ts' },
+                status: 'completed',
+                result: { content: 'file content', isError: false },
+              },
+              { type: 'text', text: 'Hi there' },
+            ],
           },
         ] satisfies Message[],
       });
@@ -171,21 +182,78 @@ describe('ChatStore', () => {
 
       scheduler.schedule(() => store.sendMessage('chat-1', 'Hi'), 1);
 
-      expectObservable(store.loadMessages('chat-1')).toBe('ab-cde--f', {
+      expectObservable(store.loadMessages('chat-1')).toBe('ab-cdefgh', {
         a: [],
         b: [{ id: 'pending-user-1', author: 'user', status: 'pending', text: 'Hi' }],
         c: [{ id: 'user-1', author: 'user', status: 'saved', text: 'Hi' }],
         d: [
           { id: 'user-1', author: 'user', status: 'saved', text: 'Hi' },
-          { id: 'assistant-1', author: 'assistant', status: 'generating', text: '' },
+          { id: 'assistant-1', author: 'assistant', status: 'generating', content: [] },
         ],
         e: [
           { id: 'user-1', author: 'user', status: 'saved', text: 'Hi' },
-          { id: 'assistant-1', author: 'assistant', status: 'generating', text: 'Hello' },
+          {
+            id: 'assistant-1',
+            author: 'assistant',
+            status: 'generating',
+            content: [{ type: 'text', text: 'Hello' }],
+          },
         ],
         f: [
           { id: 'user-1', author: 'user', status: 'saved', text: 'Hi' },
-          { id: 'assistant-1', author: 'assistant', status: 'complete', text: 'Hello' },
+          {
+            id: 'assistant-1',
+            author: 'assistant',
+            status: 'generating',
+            content: [
+              { type: 'text', text: 'Hello' },
+              {
+                type: 'toolCall',
+                toolCallId: 'call-1',
+                name: 'Read',
+                input: { filePath: '/project/file.ts' },
+                status: 'running',
+              },
+            ],
+          },
+        ],
+        g: [
+          { id: 'user-1', author: 'user', status: 'saved', text: 'Hi' },
+          {
+            id: 'assistant-1',
+            author: 'assistant',
+            status: 'generating',
+            content: [
+              { type: 'text', text: 'Hello' },
+              {
+                type: 'toolCall',
+                toolCallId: 'call-1',
+                name: 'Read',
+                input: { filePath: '/project/file.ts' },
+                status: 'completed',
+                result: { content: 'file content', isError: false },
+              },
+            ],
+          },
+        ],
+        h: [
+          { id: 'user-1', author: 'user', status: 'saved', text: 'Hi' },
+          {
+            id: 'assistant-1',
+            author: 'assistant',
+            status: 'complete',
+            content: [
+              { type: 'text', text: 'Hello' },
+              {
+                type: 'toolCall',
+                toolCallId: 'call-1',
+                name: 'Read',
+                input: { filePath: '/project/file.ts' },
+                status: 'completed',
+                result: { content: 'file content', isError: false },
+              },
+            ],
+          },
         ],
       });
 
@@ -286,31 +354,67 @@ describe('ChatStore', () => {
     });
   });
 
-  it('marks the assistant failed when the stream returns a terminal error after start', () => {
+  it('cancels running tool calls when the stream returns a terminal error', () => {
     scheduler.run(({ cold, expectObservable }) => {
       client.loadMessages.mockReturnValue(cold('|', { a: [] }));
       client.sendMessage.mockReturnValue(
-        cold('--abc|', {
+        cold('--abcd|', {
           a: { type: 'user.message.saved', messageId: 'user-1' },
           b: { type: 'assistant.message.started', messageId: 'assistant-1' },
-          c: { type: 'error', code: 'generation_failed', message: 'Generation failed' },
+          c: {
+            type: 'assistant.message.tool.call',
+            toolCallId: 'call-1',
+            name: 'Read',
+            input: { filePath: '/project/file.ts' },
+          },
+          d: { type: 'error', code: 'generation_failed', message: 'Generation failed' },
         }),
       );
       mockRandomIds('user-1');
 
       scheduler.schedule(() => store.sendMessage('chat-1', 'Hi'), 1);
 
-      expectObservable(store.loadMessages('chat-1')).toBe('ab-cde', {
+      expectObservable(store.loadMessages('chat-1')).toBe('ab-cdef', {
         a: [],
         b: [{ id: 'pending-user-1', author: 'user', status: 'pending', text: 'Hi' }],
         c: [{ id: 'user-1', author: 'user', status: 'saved', text: 'Hi' }],
         d: [
           { id: 'user-1', author: 'user', status: 'saved', text: 'Hi' },
-          { id: 'assistant-1', author: 'assistant', status: 'generating', text: '' },
+          { id: 'assistant-1', author: 'assistant', status: 'generating', content: [] },
         ],
         e: [
           { id: 'user-1', author: 'user', status: 'saved', text: 'Hi' },
-          { id: 'assistant-1', author: 'assistant', status: 'failed', text: '' },
+          {
+            id: 'assistant-1',
+            author: 'assistant',
+            status: 'generating',
+            content: [
+              {
+                type: 'toolCall',
+                toolCallId: 'call-1',
+                name: 'Read',
+                input: { filePath: '/project/file.ts' },
+                status: 'running',
+              },
+            ],
+          },
+        ],
+        f: [
+          { id: 'user-1', author: 'user', status: 'saved', text: 'Hi' },
+          {
+            id: 'assistant-1',
+            author: 'assistant',
+            status: 'failed',
+            content: [
+              {
+                type: 'toolCall',
+                toolCallId: 'call-1',
+                name: 'Read',
+                input: { filePath: '/project/file.ts' },
+                status: 'cancelled',
+              },
+            ],
+          },
         ],
       });
 
@@ -343,7 +447,7 @@ describe('ChatStore', () => {
         c: [{ id: 'user-1', author: 'user', status: 'saved', text: 'Start chat' }],
         d: [
           { id: 'user-1', author: 'user', status: 'saved', text: 'Start chat' },
-          { id: 'assistant-1', author: 'assistant', status: 'generating', text: '' },
+          { id: 'assistant-1', author: 'assistant', status: 'generating', content: [] },
         ],
       });
 

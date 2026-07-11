@@ -1,0 +1,53 @@
+:host {
+  align-items: center;
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  color: var(--mat-sys-on-surface-variant);
+  display: flex;
+  font: var(--mat-sys-label-large);
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 12px;
+}
+
+.tool-icon,
+.status-icon {
+  flex: 0 0 auto;
+  font-size: 20px;
+  height: 20px;
+  width: 20px;
+}
+
+span {
+  overflow-wrap: anywhere;
+}
+
+.status-icon {
+  margin-left: auto;
+}
+
+:host(.status-running) .status-icon {
+  animation: rotate 1.2s linear infinite;
+  color: var(--mat-sys-tertiary);
+}
+
+:host(.status-completed) .status-icon {
+  color: var(--mat-sys-primary);
+}
+
+:host(.status-failed) .status-icon {
+  color: var(--mat-sys-error);
+}
+
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.status-running) .status-icon {
+    animation: none;
+  }
+}

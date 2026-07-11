@@ -3,17 +3,33 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MarkdownContent } from '../markdown-content/markdown-content';
+import { AssistantToolCall } from '../assistant-tool-call/assistant-tool-call';
 import type { AssistantMessage as AssistantMessageModel } from '../../models/chat';
 
 @Component({
   selector: 'ph-assistant-message',
-  imports: [MarkdownContent, MatCardModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [
+    AssistantToolCall,
+    MarkdownContent,
+    MatCardModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+  ],
   template: `
     <mat-card [class.generating-message]="message().status === 'generating'" appearance="outlined">
       <mat-card-content
         [attr.aria-label]="message().status === 'generating' ? 'Assistant is generating' : null"
       >
-        <ph-markdown-content [text]="message().text" />
+        @for (block of message().content; track $index) {
+          @switch (block.type) {
+            @case ('text') {
+              <ph-markdown-content [text]="block.text" />
+            }
+            @case ('toolCall') {
+              <ph-assistant-tool-call [toolCall]="block" />
+            }
+          }
+        }
       </mat-card-content>
 
       @if (message().status === 'generating') {

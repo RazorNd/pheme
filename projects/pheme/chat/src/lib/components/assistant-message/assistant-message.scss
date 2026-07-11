@@ -3,6 +3,11 @@
   max-width: 80%;
 }
 
+mat-card-content {
+  display: grid;
+  gap: 12px;
+}
+
 .generating-message {
   mat-spinner {
     margin: 16px;

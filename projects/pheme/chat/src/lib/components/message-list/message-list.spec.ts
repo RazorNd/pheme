@@ -41,7 +41,7 @@ describe('MessageList', () => {
         author: 'assistant',
         id: 'assistant-1',
         status: 'complete',
-        text: 'Assistant message',
+        content: [{ type: 'text', text: 'Assistant message' }],
       },
     ]);
 
@@ -62,7 +62,7 @@ describe('MessageList', () => {
         author: 'assistant',
         id: 'assistant-1',
         status: 'generating',
-        text: 'Assistant message',
+        content: [{ type: 'text', text: 'Assistant message' }],
       },
     ]);
 
@@ -76,7 +76,7 @@ describe('MessageList', () => {
         author: 'assistant',
         id: 'assistant-1',
         status: 'complete',
-        text: 'Existing message',
+        content: [{ type: 'text', text: 'Existing message' }],
       },
     ]);
     const scrollIntoView = vi.mocked(window.HTMLElement.prototype.scrollIntoView);
@@ -88,7 +88,7 @@ describe('MessageList', () => {
         author: 'assistant',
         id: 'assistant-1',
         status: 'complete',
-        text: 'Existing message',
+        content: [{ type: 'text', text: 'Existing message' }],
       },
       {
         author: 'user',

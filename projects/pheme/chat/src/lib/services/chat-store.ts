@@ -16,7 +16,13 @@ import {
   Subject,
   take,
 } from 'rxjs';
-import type { ChatSummary, Message } from '../models/chat';
+import type {
+  AssistantContentBlock,
+  AssistantToolResult,
+  ChatSummary,
+  JsonValue,
+  Message,
+} from '../models/chat';
 import {
   type ApiChat,
   ChatClient,
@@ -31,7 +37,20 @@ type MessageAction =
   | { type: 'userMessageSaved'; pendingMessageId: string; messageId: string }
   | { type: 'assistantMessageFailed'; messageId: string }
   | { type: 'assistantMessageStarted'; messageId: string }
-  | { type: 'assistantMessageDelta'; messageId: string; content: string }
+  | { type: 'assistantMessageTextDelta'; messageId: string; content: string }
+  | {
+      type: 'assistantToolCall';
+      messageId: string;
+      toolCallId: string;
+      name: string;
+      input: JsonValue;
+    }
+  | {
+      type: 'assistantToolResult';
+      messageId: string;
+      toolCallId: string;
+      result: AssistantToolResult;
+    }
   | { type: 'assistantMessageCompleted'; messageId: string };
 
 type ChatListAction =
@@ -251,18 +270,57 @@ export class ChatStore {
           ...messages,
           {
             id: action.messageId,
-            text: '',
             author: 'assistant',
+            content: [],
             status: 'generating',
           },
         ];
-      case 'assistantMessageDelta':
+      case 'assistantMessageTextDelta':
         return this.updateMessageById(messages, action.messageId, (message) => {
           if (message.author !== 'assistant') {
             return message;
           }
 
-          return { ...message, text: `${message.text}${action.content}` };
+          return { ...message, content: this.appendText(message.content, action.content) };
+        });
+      case 'assistantToolCall':
+        return this.updateMessageById(messages, action.messageId, (message) => {
+          if (message.author !== 'assistant') {
+            return message;
+          }
+
+          return {
+            ...message,
+            content: [
+              ...message.content,
+              {
+                type: 'toolCall',
+                toolCallId: action.toolCallId,
+                name: action.name,
+                input: action.input,
+                status: 'running',
+              },
+            ],
+          };
+        });
+      case 'assistantToolResult':
+        return this.updateMessageById(messages, action.messageId, (message) => {
+          if (message.author !== 'assistant') {
+            return message;
+          }
+
+          return {
+            ...message,
+            content: message.content.map((block) =>
+              block.type === 'toolCall' && block.toolCallId === action.toolCallId
+                ? {
+                    ...block,
+                    status: action.result.isError ? 'failed' : 'completed',
+                    result: action.result,
+                  }
+                : block,
+            ),
+          };
         });
       case 'assistantMessageCompleted':
         return this.updateMessageById(messages, action.messageId, (message) => {
@@ -278,7 +336,11 @@ export class ChatStore {
             return message;
           }
 
-          return { ...message, status: 'failed' };
+          return {
+            ...message,
+            content: this.cancelRunningToolCalls(message.content),
+            status: 'failed',
+          };
         });
     }
   };
@@ -307,14 +369,32 @@ export class ChatStore {
         return {
           ...result,
           action: {
-            type: 'assistantMessageDelta',
+            type: 'assistantMessageTextDelta',
             messageId: this.requireAssistantMessageId(result),
             content: event.content,
           },
         };
       case 'assistant.message.tool.call':
+        return {
+          ...result,
+          action: {
+            type: 'assistantToolCall',
+            messageId: this.requireAssistantMessageId(result),
+            toolCallId: event.toolCallId,
+            name: event.name,
+            input: event.input,
+          },
+        };
       case 'assistant.message.tool.result':
-        return { ...result, action: null };
+        return {
+          ...result,
+          action: {
+            type: 'assistantToolResult',
+            messageId: this.requireAssistantMessageId(result),
+            toolCallId: event.toolCallId,
+            result: event.result,
+          },
+        };
       case 'assistant.message.completed':
         return {
           ...result,
@@ -347,6 +427,24 @@ export class ChatStore {
     update: (message: Message) => Message,
   ): Message[] {
     return messages.map((message) => (message.id === messageId ? update(message) : message));
+  }
+
+  private appendText(content: AssistantContentBlock[], text: string): AssistantContentBlock[] {
+    const lastBlock = content.at(-1);
+
+    if (lastBlock?.type === 'text') {
+      return [...content.slice(0, -1), { ...lastBlock, text: `${lastBlock.text}${text}` }];
+    }
+
+    return [...content, { type: 'text', text }];
+  }
+
+  private cancelRunningToolCalls(content: AssistantContentBlock[]): AssistantContentBlock[] {
+    return content.map((block) =>
+      block.type === 'toolCall' && block.status === 'running'
+        ? { ...block, status: 'cancelled' }
+        : block,
+    );
   }
 
   private mergeLoadedMessages(currentMessages: Message[], loadedMessages: Message[]): Message[] {
@@ -388,15 +486,7 @@ export class ChatStore {
             ({ content, id, role }): Message =>
               role === 'user'
                 ? { id, author: role, status: 'saved', text: content }
-                : {
-                    id,
-                    author: role,
-                    status: 'complete',
-                    text: content
-                      .filter((block) => block.type === 'text')
-                      .map((block) => block.text)
-                      .join(''),
-                  },
+                : { id, author: role, status: 'complete', content },
           ),
         }),
       ),
