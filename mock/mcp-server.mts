@@ -92,6 +92,10 @@ const listMessagesOutputSchema = z.object({ items: z.array(messageSchema) });
 const listAssistantResponsesOutputSchema = z.object({ items: z.array(z.string()) });
 const resetOutputSchema = z.object({ code: z.string(), message: z.string() });
 
+type Behavior = z.infer<typeof behaviorSchema>;
+type Chat = z.infer<typeof chatSchema>;
+type Message = z.infer<typeof messageSchema>;
+
 const server = new McpServer({
   name: 'pheme-mock-server',
   version: '0.2.0',
@@ -104,7 +108,10 @@ server.registerTool(
     description: 'Checks that the REST mock server is reachable and returns its default behavior.',
     outputSchema: behaviorSchema,
   },
-  async () => toStructuredResult(await getJson('/mock/default-behavior'), behaviorSchema),
+  async () => {
+    const behavior = behaviorSchema.parse(await getJson('/mock/default-behavior'));
+    return toStructuredResult(behavior, createMockStatusSummary(behavior));
+  },
 );
 
 server.registerTool(
@@ -119,7 +126,8 @@ server.registerTool(
   },
   async ({ limit }) => {
     const query = limit === undefined ? '' : `?limit=${limit}`;
-    return toStructuredResult(await getJson(`/chats${query}`), listChatsOutputSchema);
+    const result = listChatsOutputSchema.parse(await getJson(`/chats${query}`));
+    return toStructuredResult(result, createChatListSummary(result.items));
   },
 );
 
@@ -133,11 +141,12 @@ server.registerTool(
     },
     outputSchema: listMessagesOutputSchema,
   },
-  async ({ chatId }) =>
-    toStructuredResult(
+  async ({ chatId }) => {
+    const result = listMessagesOutputSchema.parse(
       await getJson(`/chats/${encodeURIComponent(chatId)}/messages`),
-      listMessagesOutputSchema,
-    ),
+    );
+    return toStructuredResult(result, createMessageListSummary(chatId, result.items));
+  },
 );
 
 server.registerTool(
@@ -147,11 +156,12 @@ server.registerTool(
     description: 'Lists markdown response presets available to streaming behavior configuration.',
     outputSchema: listAssistantResponsesOutputSchema,
   },
-  async () =>
-    toStructuredResult(
+  async () => {
+    const result = listAssistantResponsesOutputSchema.parse(
       await getJson('/mock/assistant-responses'),
-      listAssistantResponsesOutputSchema,
-    ),
+    );
+    return toStructuredResult(result, createPresetListSummary(result.items));
+  },
 );
 
 server.registerTool(
@@ -161,7 +171,10 @@ server.registerTool(
     description: 'Gets behavior used for future newly created chats.',
     outputSchema: behaviorSchema,
   },
-  async () => toStructuredResult(await getJson('/mock/default-behavior'), behaviorSchema),
+  async () => {
+    const behavior = behaviorSchema.parse(await getJson('/mock/default-behavior'));
+    return toStructuredResult(behavior, createDefaultBehaviorSummary(behavior));
+  },
 );
 
 server.registerTool(
@@ -175,8 +188,10 @@ server.registerTool(
     },
     outputSchema: behaviorSchema,
   },
-  async ({ behaviorPatch }) =>
-    toStructuredResult(await putJson('/mock/default-behavior', behaviorPatch), behaviorSchema),
+  async ({ behaviorPatch }) => {
+    const behavior = behaviorSchema.parse(await putJson('/mock/default-behavior', behaviorPatch));
+    return toStructuredResult(behavior, createDefaultBehaviorUpdatedSummary(behavior));
+  },
 );
 
 server.registerTool(
@@ -189,11 +204,12 @@ server.registerTool(
     },
     outputSchema: behaviorSchema,
   },
-  async ({ chatId }) =>
-    toStructuredResult(
+  async ({ chatId }) => {
+    const behavior = behaviorSchema.parse(
       await getJson(`/mock/chats/${encodeURIComponent(chatId)}/behavior`),
-      behaviorSchema,
-    ),
+    );
+    return toStructuredResult(behavior, createChatBehaviorSummary(chatId, behavior));
+  },
 );
 
 server.registerTool(
@@ -208,11 +224,12 @@ server.registerTool(
     },
     outputSchema: behaviorSchema,
   },
-  async ({ chatId, behaviorPatch }) =>
-    toStructuredResult(
+  async ({ chatId, behaviorPatch }) => {
+    const behavior = behaviorSchema.parse(
       await putJson(`/mock/chats/${encodeURIComponent(chatId)}/behavior`, behaviorPatch),
-      behaviorSchema,
-    ),
+    );
+    return toStructuredResult(behavior, createChatBehaviorUpdatedSummary(chatId, behavior));
+  },
 );
 
 server.registerTool(
@@ -222,7 +239,10 @@ server.registerTool(
     description: 'Resets chats and behavior configuration in the running mock REST API.',
     outputSchema: resetOutputSchema,
   },
-  async () => toStructuredResult(await postJson('/mock/reset'), resetOutputSchema),
+  async () => {
+    const result = resetOutputSchema.parse(await postJson('/mock/reset'));
+    return toStructuredResult(result, `## Mock state reset\n\n${result.message}`);
+  },
 );
 
 await server.connect(new StdioServerTransport());
@@ -271,19 +291,94 @@ function parseJson(text: string): unknown {
   }
 }
 
-function toStructuredResult<T extends z.ZodType<Record<string, unknown>>>(
-  value: unknown,
-  schema: T,
-) {
-  const structuredContent = schema.parse(value);
-
+function toStructuredResult<T extends Record<string, unknown>>(structuredContent: T, text: string) {
   return {
     structuredContent,
     content: [
       {
         type: 'text' as const,
-        text: 'JSON result returned in structuredContent.',
+        text,
       },
     ],
   };
+}
+
+function createMockStatusSummary(behavior: Behavior): string {
+  return `## Mock server is available\n\n${createBehaviorDetails(behavior)}`;
+}
+
+function createChatListSummary(chats: Chat[]): string {
+  if (chats.length === 0) {
+    return '## Chats\n\nNo chats found.';
+  }
+
+  return ['## Chats', '', ...chats.map(createChatSummary)].join('\n');
+}
+
+function createMessageListSummary(chatId: string, messages: Message[]): string {
+  if (messages.length === 0) {
+    return `## Messages for \`${chatId}\`\n\nNo messages found.`;
+  }
+
+  return ['## Messages', `Chat: \`${chatId}\``, '', ...messages.map(createMessageSummary)].join('\n');
+}
+
+function createPresetListSummary(presets: string[]): string {
+  return presets.length === 0
+    ? '## Assistant response presets\n\nNo presets available.'
+    : ['## Assistant response presets', '', ...presets.map((preset) => `- \`${preset}\``)].join('\n');
+}
+
+function createDefaultBehaviorSummary(behavior: Behavior): string {
+  return `## Default behavior for new chats\n\n${createBehaviorDetails(behavior)}`;
+}
+
+function createDefaultBehaviorUpdatedSummary(behavior: Behavior): string {
+  return `## Default behavior updated\n\n${createBehaviorDetails(behavior)}`;
+}
+
+function createChatBehaviorSummary(chatId: string, behavior: Behavior): string {
+  return `## Behavior for chat \`${chatId}\`\n\n${createBehaviorDetails(behavior)}`;
+}
+
+function createChatBehaviorUpdatedSummary(chatId: string, behavior: Behavior): string {
+  return `## Behavior updated for chat \`${chatId}\`\n\n${createBehaviorDetails(behavior)}`;
+}
+
+function createChatSummary(chat: Chat): string {
+  const preview = chat.lastMessagePreview ? `\n  ${chat.lastMessagePreview}` : '';
+  return `- **${chat.title}**\n  \`${chat.id}\`${preview}`;
+}
+
+function createMessageSummary(message: Message): string {
+  if (message.role === 'user') {
+    return `- **User:** ${message.content}`;
+  }
+
+  const textBlocks = message.content.filter((block) => block.type === 'text');
+  const toolCalls = message.content.filter((block) => block.type === 'toolCall');
+  const text = textBlocks.map((block) => block.text).join(' ');
+  const tools = toolCalls.map((block) => `\`${block.name}\``).join(', ');
+  const details = [text, tools && `Tools: ${tools}`].filter(Boolean).join('\n  ');
+
+  return `- **Assistant:** ${details || 'No content'}`;
+}
+
+function createBehaviorDetails(behavior: Behavior): string {
+  const response =
+    behavior.response.type === 'preset'
+      ? `Preset \`${behavior.response.name}\``
+      : behavior.response.type === 'custom'
+        ? 'Custom response'
+        : `Scripted response with ${behavior.response.content.length} blocks`;
+  const failure =
+    behavior.failAfterEvents === null
+      ? 'Disabled'
+      : `After ${behavior.failAfterEvents} events (\`${behavior.errorCode}\`)`;
+
+  return [
+    `- **Response:** ${response}`,
+    `- **Token length:** ${behavior.tokenMinLength}-${behavior.tokenMaxLength}`,
+    `- **Failure simulation:** ${failure}`,
+  ].join('\n');
 }
