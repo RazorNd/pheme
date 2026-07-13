@@ -1,42 +1,65 @@
 {
   "name": "simple-chat",
   "version": "0.0.0",
+  "description": "Pheme Angular component libraries and demo application for AI chat prototypes.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RazorNd/pheme.git"
+  },
+  "homepage": "https://github.com/RazorNd/pheme#readme",
+  "bugs": {
+    "url": "https://github.com/RazorNd/pheme/issues"
+  },
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "mock:start": "node mock/main.mts",
     "mock:mcp": "node mock/mcp-server.mts",
     "build": "ng build",
+    "build:app": "ng build simple-chat",
+    "build:chat": "ng build @pheme/chat",
+    "build:auth": "ng build @pheme/auth",
+    "build:libs": "npm run build:chat && npm run build:auth",
+    "build:all": "npm run build:app && npm run build:libs",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test --watch=false"
+    "test": "ng test --watch=false",
+    "test:app": "ng test simple-chat --watch=false",
+    "test:chat": "ng test @pheme/chat --watch=false",
+    "test:auth": "ng test @pheme/auth --watch=false",
+    "test:all": "npm run test:app && npm run test:chat && npm run test:auth",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "pack:check": "cd dist/pheme/chat && npm pack --dry-run && cd ../auth && npm pack --dry-run",
+    "verify": "npm run format:check && npm run test:all && npm run build:all && npm run pack:check"
   },
   "private": true,
   "packageManager": "npm@11.13.0",
   "dependencies": {
-    "@angular/cdk": "^22.0.0",
-    "@angular/common": "^22.0.0",
-    "@angular/compiler": "^22.0.0",
-    "@angular/core": "^22.0.0",
-    "@angular/forms": "^22.0.0",
-    "@angular/material": "^22.0.0",
-    "@angular/platform-browser": "^22.0.0",
-    "@angular/router": "^22.0.0",
-    "marked": "^18.0.5",
-    "rxjs": "~7.8.0",
-    "tslib": "^2.3.0"
+    "@angular/cdk": "^22.0.4",
+    "@angular/common": "^22.0.6",
+    "@angular/compiler": "^22.0.6",
+    "@angular/core": "^22.0.6",
+    "@angular/forms": "^22.0.6",
+    "@angular/material": "^22.0.4",
+    "@angular/platform-browser": "^22.0.6",
+    "@angular/router": "^22.0.6",
+    "marked": "^18.0.6",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.8.1"
   },
   "devDependencies": {
-    "@angular/build": "^22.0.0",
-    "@angular/cli": "^22.0.0",
-    "@angular/compiler-cli": "^22.0.0",
+    "@angular/build": "^22.0.6",
+    "@angular/cli": "^22.0.6",
+    "@angular/compiler-cli": "^22.0.6",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.0.1",
+    "@types/node": "^26.1.1",
     "express": "^5.2.1",
-    "jsdom": "^28.0.0",
-    "ng-packagr": "^22.0.0",
-    "prettier": "^3.8.1",
-    "typescript": "~6.0.2",
-    "vitest": "^4.0.8"
+    "jsdom": "^28.1.0",
+    "ng-packagr": "^22.0.1",
+    "prettier": "^3.9.5",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.10"
   }
 }

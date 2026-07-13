@@ -5,7 +5,11 @@ Assistant generation can fail after the HTTP response has already started stream
 In that case, the backend cannot return a normal `4xx` or `5xx` JSON body. Instead, it should emit a terminal event:
 
 ```json
-{"type":"error","code":"llm_generation_failed","message":"Failed to generate assistant response."}
+{
+  "type": "error",
+  "code": "llm_generation_failed",
+  "message": "Failed to generate assistant response."
+}
 ```
 
 The UI should:

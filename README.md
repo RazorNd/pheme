@@ -110,3 +110,7 @@ Use `@pheme/chat` for composable chat primitives and `@pheme/chat/pages` when yo
 ## Project Status
 
 Pheme is an early-stage prototyping library. The current focus is a polished chat baseline: reliable message state, practical auth integration, accessible Material-based UI, and a documented API contract for local experimentation.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

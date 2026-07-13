@@ -1,12 +1,7 @@
 export type Message = AssistantMessage | UserMessage;
 
 export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 export interface AssistantTextBlock {
   type: 'text';

@@ -14,7 +14,7 @@ import { ChatStore } from '../../services/chat-store';
       <ph-chat-composer (messageSent)="sendMessage($event)" />
     </section>
   `,
-  styleUrl: './chat-page.scss'
+  styleUrl: './chat-page.scss',
 })
 export class ChatPage {
   private readonly chatStore = inject(ChatStore);
@@ -24,7 +24,7 @@ export class ChatPage {
   readonly messages = rxResource({
     defaultValue: [],
     params: () => ({ chatId: this.chatId() }),
-    stream: ({ params }) => this.chatStore.loadMessages(params.chatId)
+    stream: ({ params }) => this.chatStore.loadMessages(params.chatId),
   });
 
   sendMessage(text: string): void {

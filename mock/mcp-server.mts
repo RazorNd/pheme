@@ -320,13 +320,17 @@ function createMessageListSummary(chatId: string, messages: Message[]): string {
     return `## Messages for \`${chatId}\`\n\nNo messages found.`;
   }
 
-  return ['## Messages', `Chat: \`${chatId}\``, '', ...messages.map(createMessageSummary)].join('\n');
+  return ['## Messages', `Chat: \`${chatId}\``, '', ...messages.map(createMessageSummary)].join(
+    '\n',
+  );
 }
 
 function createPresetListSummary(presets: string[]): string {
   return presets.length === 0
     ? '## Assistant response presets\n\nNo presets available.'
-    : ['## Assistant response presets', '', ...presets.map((preset) => `- \`${preset}\``)].join('\n');
+    : ['## Assistant response presets', '', ...presets.map((preset) => `- \`${preset}\``)].join(
+        '\n',
+      );
 }
 
 function createDefaultBehaviorSummary(behavior: Behavior): string {

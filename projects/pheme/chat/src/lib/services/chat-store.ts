@@ -54,8 +54,7 @@ type MessageAction =
   | { type: 'assistantMessageCompleted'; messageId: string };
 
 type ChatListAction =
-  | { type: 'loaded'; chats: ChatSummary[] }
-  | { type: 'upserted'; chat: ChatSummary };
+  { type: 'loaded'; chats: ChatSummary[] } | { type: 'upserted'; chat: ChatSummary };
 
 type ChatMessageStreamEvent = Exclude<ChatStreamEvent, { type: 'chat.updated' }>;
 
@@ -464,12 +463,10 @@ export class ChatStore {
 
   private fetchChats() {
     return defer(() => this.chatClient.loadChats()).pipe(
-      map(
-        (response): ChatListAction => ({
-          type: 'loaded',
-          chats: response.map((chat) => this.toChatSummary(chat)),
-        }),
-      ),
+      map((response): ChatListAction => ({
+        type: 'loaded',
+        chats: response.map((chat) => this.toChatSummary(chat)),
+      })),
     );
   }
 
@@ -479,17 +476,14 @@ export class ChatStore {
 
   private fetchMessages(chatId: string) {
     return this.chatClient.loadMessages(chatId).pipe(
-      map(
-        (messages): MessageAction => ({
-          type: 'loaded',
-          messages: messages.map(
-            ({ content, id, role }): Message =>
-              role === 'user'
-                ? { id, author: role, status: 'saved', text: content }
-                : { id, author: role, status: 'complete', content },
-          ),
-        }),
-      ),
+      map((messages): MessageAction => ({
+        type: 'loaded',
+        messages: messages.map(({ content, id, role }): Message =>
+          role === 'user'
+            ? { id, author: role, status: 'saved', text: content }
+            : { id, author: role, status: 'complete', content },
+        ),
+      })),
     );
   }
 }

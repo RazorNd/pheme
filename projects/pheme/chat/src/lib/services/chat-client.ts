@@ -5,12 +5,7 @@ import { CHAT_CONFIG } from '../chat-config';
 import { parseJsonLines } from '../operators/parse-json-lines';
 
 export type ApiJsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | ApiJsonValue[]
-  | { [key: string]: ApiJsonValue };
+  string | number | boolean | null | ApiJsonValue[] | { [key: string]: ApiJsonValue };
 
 export interface ApiChat {
   id: string;

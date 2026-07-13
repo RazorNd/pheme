@@ -24,20 +24,18 @@ The mock server is not only for the happy path. It should help reproduce states 
 
 ## Delay table
 
-| Event | Purpose |
-| --- | --- |
-| `chat.created` | Verify that a new chat appears before assistant text |
-| `user.message.saved` | Verify replacement of the temporary client id |
-| `assistant.message.started` | Verify assistant placeholder creation |
-| `assistant.message.text.delta` | Verify incremental markdown accumulation |
-| `assistant.message.completed` | Verify the final message status |
+| Event                          | Purpose                                              |
+| ------------------------------ | ---------------------------------------------------- |
+| `chat.created`                 | Verify that a new chat appears before assistant text |
+| `user.message.saved`           | Verify replacement of the temporary client id        |
+| `assistant.message.started`    | Verify assistant placeholder creation                |
+| `assistant.message.text.delta` | Verify incremental markdown accumulation             |
+| `assistant.message.completed`  | Verify the final message status                      |
 
 ## Code sample
 
 ```ts
-response.ndjson(
-  mockState.sendMessageStream(chatId, content),
-);
+response.ndjson(mockState.sendMessageStream(chatId, content));
 ```
 
 ## Summary

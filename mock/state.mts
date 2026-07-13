@@ -41,9 +41,7 @@ const defaultBehavior: ChatMockBehavior = {
 };
 
 type AssistantContentEvent =
-  | AssistantTextDeltaEvent
-  | AssistantToolCallEvent
-  | AssistantToolResultEvent;
+  AssistantTextDeltaEvent | AssistantToolCallEvent | AssistantToolResultEvent;
 
 interface DelayedStreamEvent<T extends StreamEvent> {
   event: T | (() => T);
@@ -478,7 +476,7 @@ export class MockState {
     let tokenIndex = 0;
 
     for (const word of wordsWithWhitespace) {
-      for (let start = 0; start < word.length; ) {
+      for (let start = 0; start < word.length;) {
         const tokenLength = tokenMinLength + (tokenIndex % tokenLengthRange);
         chunks.push(word.slice(start, start + tokenLength));
         start += tokenLength;

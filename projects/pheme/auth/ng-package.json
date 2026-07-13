@@ -1,5 +1,6 @@
 {
   "$schema": "../../../node_modules/ng-packagr/ng-package.schema.json",
+  "assets": ["LICENSE"],
   "dest": "../../../dist/pheme/auth",
   "lib": {
     "entryFile": "src/public-api.ts"
