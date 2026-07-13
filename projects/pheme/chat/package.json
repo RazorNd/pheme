@@ -1,5 +1,5 @@
 {
-  "name": "@pheme/chat",
+  "name": "@pheme-ai/chat",
   "version": "0.2.0",
   "description": "Angular chat UI primitives and streaming client services for AI chat applications.",
   "author": "RazorNd",

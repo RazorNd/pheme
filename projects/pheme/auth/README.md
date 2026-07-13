@@ -1,4 +1,4 @@
-# @pheme/auth
+# @pheme-ai/auth
 
 Session authentication utilities for Pheme prototypes.
 
@@ -6,14 +6,14 @@ The package provides a small Angular auth layer for demo and prototype chat appl
 
 ## Exports
 
-Primary entrypoint `@pheme/auth`:
+Primary entrypoint `@pheme-ai/auth`:
 
 - `provideSessionAuth` and `SESSION_AUTH_CONFIG` for configuring auth endpoints and routes.
 - `SessionAuthService` for login, logout, and local authenticated state.
 - `sessionAuthGuard` for protecting routes.
 - `sessionAuthInterceptor` for adding XSRF headers to state-changing requests.
 
-Secondary entrypoint `@pheme/auth/pages/login`:
+Secondary entrypoint `@pheme-ai/auth/pages/login`:
 
 - `LoginPage` for a ready-to-use Material login screen.
 
@@ -33,7 +33,7 @@ Register the package in the consuming application configuration:
 
 ```ts
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideSessionAuth, sessionAuthInterceptor } from '@pheme/auth';
+import { provideSessionAuth, sessionAuthInterceptor } from '@pheme-ai/auth';
 
 export const appConfig = {
   providers: [
@@ -58,8 +58,8 @@ Available configuration fields:
 From the workspace root:
 
 ```bash
-ng build @pheme/auth
-ng test @pheme/auth
+ng build @pheme-ai/auth
+ng test @pheme-ai/auth
 ```
 
 ## Status

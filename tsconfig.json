@@ -4,11 +4,11 @@
   "compileOnSave": false,
   "compilerOptions": {
     "paths": {
-      "@pheme/auth": ["./projects/pheme/auth/src/public-api.ts"],
-      "@pheme/auth/pages/login": ["./projects/pheme/auth/src/login-page-api.ts"],
-      "@pheme/chat": ["./projects/pheme/chat/src/public-api.ts"],
-      "@pheme/chat/pages/chat": ["./projects/pheme/chat/src/chat-page-api.ts"],
-      "@pheme/chat/pages/home": ["./projects/pheme/chat/src/home-page-api.ts"]
+      "@pheme-ai/auth": ["./projects/pheme/auth/src/public-api.ts"],
+      "@pheme-ai/auth/pages/login": ["./projects/pheme/auth/src/login-page-api.ts"],
+      "@pheme-ai/chat": ["./projects/pheme/chat/src/public-api.ts"],
+      "@pheme-ai/chat/pages/chat": ["./projects/pheme/chat/src/chat-page-api.ts"],
+      "@pheme-ai/chat/pages/home": ["./projects/pheme/chat/src/home-page-api.ts"]
     },
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import type { Message } from '@pheme/chat';
-import { MessageList } from '@pheme/chat';
+import type { Message } from '@pheme-ai/chat';
+import { MessageList } from '@pheme-ai/chat';
 
 const originalIntersectionObserver = window.IntersectionObserver;
 const originalScrollIntoView = window.HTMLElement.prototype.scrollIntoView;

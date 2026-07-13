@@ -19,16 +19,16 @@ Build the projects before opening a pull request:
 
 ```bash
 ng build simple-chat
-ng build @pheme/chat
-ng build @pheme/auth
+ng build @pheme-ai/chat
+ng build @pheme-ai/auth
 ```
 
 Run all test targets:
 
 ```bash
 ng test simple-chat --watch=false
-ng test @pheme/chat --watch=false
-ng test @pheme/auth --watch=false
+ng test @pheme-ai/chat --watch=false
+ng test @pheme-ai/auth --watch=false
 ```
 
 ## Pull Requests

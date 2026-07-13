@@ -75,7 +75,7 @@
         }
       }
     },
-    "@pheme/chat": {
+    "@pheme-ai/chat": {
       "projectType": "library",
       "root": "projects/pheme/chat",
       "sourceRoot": "projects/pheme/chat/src",
@@ -101,7 +101,7 @@
         }
       }
     },
-    "@pheme/auth": {
+    "@pheme-ai/auth": {
       "projectType": "library",
       "root": "projects/pheme/auth",
       "sourceRoot": "projects/pheme/auth/src",

@@ -11,8 +11,8 @@ This repository also contains `simple-chat`, a demo application used as a develo
 ## Workspace
 
 - `simple-chat` - demo Angular application for developing and validating Pheme components.
-- `@pheme/chat` - chat components, models, store/client services, NDJSON stream parsing, and optional routed pages.
-- `@pheme/auth` - session-based authentication utilities, login page, route guard, and HTTP interceptor.
+- `@pheme-ai/chat` - chat components, models, store/client services, NDJSON stream parsing, and optional routed pages.
+- `@pheme-ai/auth` - session-based authentication utilities, login page, route guard, and HTTP interceptor.
 - `docs/openapi.yaml` - API contract used by the demo and mock backend.
 - `mock/` - local Express mock API server for chat UI development.
 
@@ -62,8 +62,8 @@ npm run build
 Build a library package:
 
 ```bash
-ng build @pheme/chat
-ng build @pheme/auth
+ng build @pheme-ai/chat
+ng build @pheme-ai/auth
 ```
 
 ## Mock API Server
@@ -93,8 +93,8 @@ The demo app is intentionally thin and wires the packages the same way a consumi
 
 ```ts
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideSessionAuth, sessionAuthInterceptor } from '@pheme/auth';
-import { provideChat } from '@pheme/chat';
+import { provideSessionAuth, sessionAuthInterceptor } from '@pheme-ai/auth';
+import { provideChat } from '@pheme-ai/chat';
 
 export const appConfig = {
   providers: [
@@ -105,7 +105,7 @@ export const appConfig = {
 };
 ```
 
-Use `@pheme/chat` for composable chat primitives and `@pheme/chat/pages` when you want the prebuilt demo-style pages.
+Use `@pheme-ai/chat` for composable chat primitives and `@pheme-ai/chat/pages` when you want the prebuilt demo-style pages.
 
 ## Project Status
 

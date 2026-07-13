@@ -1,20 +1,20 @@
 import { Routes } from '@angular/router';
-import { sessionAuthGuard } from '@pheme/auth';
+import { sessionAuthGuard } from '@pheme-ai/auth';
 
 export const routes: Routes = [
   {
     path: 'login',
-    loadComponent: () => import('@pheme/auth/pages/login').then((m) => m.LoginPage),
+    loadComponent: () => import('@pheme-ai/auth/pages/login').then((m) => m.LoginPage),
   },
   {
     path: '',
     canActivate: [sessionAuthGuard],
-    loadComponent: () => import('@pheme/chat/pages/home').then((m) => m.HomePage),
+    loadComponent: () => import('@pheme-ai/chat/pages/home').then((m) => m.HomePage),
   },
   {
     path: 'chats/:chatId',
     canActivate: [sessionAuthGuard],
-    loadComponent: () => import('@pheme/chat/pages/chat').then((m) => m.ChatPage),
+    loadComponent: () => import('@pheme-ai/chat/pages/chat').then((m) => m.ChatPage),
   },
   {
     path: '404',

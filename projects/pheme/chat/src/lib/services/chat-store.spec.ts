@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { defer, EMPTY } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
-import type { ChatSummary, Message } from '@pheme/chat';
-import { ChatClient } from '@pheme/chat';
-import { ChatStore } from '@pheme/chat';
+import type { ChatSummary, Message } from '@pheme-ai/chat';
+import { ChatClient } from '@pheme-ai/chat';
+import { ChatStore } from '@pheme-ai/chat';
 import { Mock } from 'vitest';
 
 describe('ChatStore', () => {

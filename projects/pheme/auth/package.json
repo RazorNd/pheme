@@ -1,5 +1,5 @@
 {
-  "name": "@pheme/auth",
+  "name": "@pheme-ai/auth",
   "version": "0.2.0",
   "description": "Session authentication utilities for Angular chat application prototypes.",
   "author": "RazorNd",

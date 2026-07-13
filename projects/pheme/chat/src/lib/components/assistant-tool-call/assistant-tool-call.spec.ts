@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import type { AssistantToolCallBlock } from '@pheme/chat';
+import type { AssistantToolCallBlock } from '@pheme-ai/chat';
 import { AssistantToolCall } from './assistant-tool-call';
 
 describe('AssistantToolCall', () => {

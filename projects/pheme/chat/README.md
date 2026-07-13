@@ -1,4 +1,4 @@
-# @pheme/chat
+# @pheme-ai/chat
 
 Angular chat primitives for prototyping AI chat applications with Pheme.
 
@@ -6,7 +6,7 @@ The package contains reusable standalone components, models, services, and strea
 
 ## Exports
 
-Primary entrypoint `@pheme/chat`:
+Primary entrypoint `@pheme-ai/chat`:
 
 - `provideChat` and `CHAT_CONFIG` for API and route configuration.
 - `ChatComposer` for message input.
@@ -16,11 +16,11 @@ Primary entrypoint `@pheme/chat`:
 - `ChatClient` and `ChatStore` for API access and UI state orchestration.
 - `parseJsonLines` for NDJSON response streams.
 
-Secondary entrypoint `@pheme/chat/pages/home`:
+Secondary entrypoint `@pheme-ai/chat/pages/home`:
 
 - `HomePage` for starting a new chat.
 
-Secondary entrypoint `@pheme/chat/pages/chat`:
+Secondary entrypoint `@pheme-ai/chat/pages/chat`:
 
 - `ChatPage` for displaying and continuing an existing chat.
 
@@ -40,7 +40,7 @@ Create and send operations stream newline-delimited JSON events so the UI can sh
 Register the package in the consuming application configuration:
 
 ```ts
-import { provideChat } from '@pheme/chat';
+import { provideChat } from '@pheme-ai/chat';
 
 export const appConfig = {
   providers: [provideChat({ apiBaseUrl: '/api' })],
@@ -60,8 +60,8 @@ Available configuration fields:
 From the workspace root:
 
 ```bash
-ng build @pheme/chat
-ng test @pheme/chat
+ng build @pheme-ai/chat
+ng test @pheme-ai/chat
 ```
 
 ## Status

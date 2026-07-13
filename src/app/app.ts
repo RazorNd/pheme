@@ -1,9 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ChatSidenav, ChatStore } from '@pheme/chat';
+import { ChatSidenav, ChatStore } from '@pheme-ai/chat';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
-import { SessionAuthService } from '@pheme/auth';
+import { SessionAuthService } from '@pheme-ai/auth';
 
 @Component({
   selector: 'app-root',
